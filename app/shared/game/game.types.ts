@@ -238,7 +238,7 @@ export const TRADE_BUILD_INFO =
 "• Generic Ports: allow trading for any resource against any other resource " +
 "at a slightly lower trade rate than the « Reserve ».\n" +
 "• Specialized Ports: allow trading for a specific resource against any other resource " +
-"with the a low trade rate.\n"
+"with a low trade rate.\n"
 
 export const END_GAME_PHASE = "End of the game";
 export const END_GAME_INFO =
