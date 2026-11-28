@@ -36,7 +36,6 @@ import { useDisclosure, useMediaQuery } from "@mantine/hooks";
 import { useCreateLobby } from "../../game/utils/game.utils";
 
 type SliderConfig = {
-  // Numeric settings only — the layout is handled separately by the Select
   key: Exclude<keyof SettingsData, "gameboardLayout">;
   label: string;
   description?: string;
@@ -235,8 +234,6 @@ export default function GameLaunchMenu() {
   const [values, setValues] = useState<SettingsData>({ ...DEFAULT_PRESET });
   const [opened, { open, close }] = useDisclosure(false);
   const isMobile = useMediaQuery("(max-width: 48em)");
-
-  // Generic setter: handles the layout (string) and numeric sliders alike
   const setValue = <K extends keyof SettingsData>(
     key: K,
     val: SettingsData[K],
@@ -290,7 +287,7 @@ export default function GameLaunchMenu() {
         <Group justify="space-between" mt="md" gap="sm" wrap="wrap">
           <Tooltip
             label={
-              "Slightly faster variant of the original Catan: little resources bonus and multiplier enabled"
+              "Slightly faster variant of the original Catan, with little resources bonus and multiplier enabled."
             }
           >
             <Button variant="subtle" color="gray" onClick={reset}>
@@ -299,7 +296,7 @@ export default function GameLaunchMenu() {
           </Tooltip>
           <Tooltip
             label={
-              "Huge resources bonus and multiplier, low victory conditions for fast paced games"
+              "High Victory Points earnings and high resources production for fast paced games on a custom map."
             }
           >
             <Button variant="subtle" color="grey" onClick={maxxing}>
@@ -309,11 +306,11 @@ export default function GameLaunchMenu() {
 
           <Tooltip
             label={
-              "Based on original rules: slow paced and low resources generation"
+              "Closest experience to the original game: slow paced, low resources productions."
             }
           >
             <Button variant="subtle" color="grey" onClick={classic}>
-              Classic Catan
+              Mini Catan
             </Button>
           </Tooltip>
           <Button fullWidth={isMobile} onClick={() => createLobby(values)}>

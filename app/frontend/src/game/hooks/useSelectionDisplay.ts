@@ -87,6 +87,11 @@ export const useSelectionDisplay = (
       items.push({ label: "Generic Port" });
     else if (selected.selectedCoast.port)
       items.push({ label: "Specialized Port" });
+    if (selected.selectedCoast.port)
+      items.push({
+        label:
+          "• build a settlement adjacent to this coast to acces trading with the port",
+      });
   }
   if (selected.selectedReserve) {
     items.push({ label: `${RESERVE_NAME}` });

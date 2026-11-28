@@ -1,8 +1,7 @@
-import { Card, Stack, Text, Avatar } from "@mantine/core";
-import type { PlayerPublicDto } from "shared";
+import { Card, Stack, Text, Avatar, Box } from "@mantine/core";
+import { FACTION_COLORS, type Faction, type PlayerPublicDto } from "shared";
 import { getAvatarSrc } from "../../../components/utils/avatar";
 
-//TODO: Make this responsive
 const AVATAR_SIZE = 50;
 
 type PlayerCardProps = {
@@ -10,9 +9,16 @@ type PlayerCardProps = {
   level: number;
   score: number;
   avatarURL: string | null;
+  faction: Faction;
 };
 
-export function PlayerCard({ name, level, score, avatarURL }: PlayerCardProps) {
+export function PlayerCard({
+  name,
+  level,
+  score,
+  avatarURL,
+  faction,
+}: PlayerCardProps) {
   return (
     <Card padding={0} withBorder orientation="horizontal">
       <Avatar src={getAvatarSrc(avatarURL)} radius={0} size={AVATAR_SIZE} />
@@ -22,15 +28,32 @@ export function PlayerCard({ name, level, score, avatarURL }: PlayerCardProps) {
             {name}
           </Text>
           <Text fz="xs" lh={1.1}>
-            {" "}
             Level: {level}
           </Text>
           <Text fz="xs" lh={1.1}>
-            {" "}
             Victory points: {score}
           </Text>
         </Stack>
       </Card.Section>
+
+      <Box
+        ml="auto"
+        px="sm"
+        style={{
+          display: "flex",
+          alignItems: "center",
+        }}
+      >
+        <Box
+          w={12}
+          h={12}
+          style={{
+            borderRadius: "50%",
+            backgroundColor: FACTION_COLORS[faction],
+            flexShrink: 0,
+          }}
+        />
+      </Box>
     </Card>
   );
 }
@@ -45,6 +68,7 @@ export function PlayerPanel({ players }: { players: PlayerPublicDto[] }) {
           level={1}
           score={player.victoryPoints}
           avatarURL={player.avatarURL}
+          faction={player.faction}
         />
       ))}
     </Stack>
