@@ -234,11 +234,11 @@ export const TRADE_BUILD_INFO =
 "and to build roads, place new settlements or upgrade existing " +
 "ones into cities to earn victory points.\n" +
 "• Reserve: allow trading for any resource against any other resource " +
-"but at high trade rate.\n" +
+"but at a high trade rate.\n" +
 "• Generic Ports: allow trading for any resource against any other resource " +
 "at a slightly lower trade rate than the « Reserve ».\n" +
 "• Specialized Ports: allow trading for a specific resource against any other resource " +
-"with the lowest trade rate.\n"
+"with the a low trade rate.\n"
 
 export const END_GAME_PHASE = "End of the game";
 export const END_GAME_INFO =
