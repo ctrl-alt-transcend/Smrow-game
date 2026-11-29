@@ -150,7 +150,7 @@ class GameStateContext {
       secondDice: 0,
       settlementsBuilt: new Map<string, SettlementData>(),
       avatarURL: avatarURL,
-      faction: this.pickFaction(),
+      faction: Faction.UNOCCUPIED,
       guideLog: `${GUIDE_LOG[Phase.START]}`,
       personalLog: [],
       currentRoll: {
