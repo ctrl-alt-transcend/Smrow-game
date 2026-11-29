@@ -117,7 +117,7 @@ studio:
 
 ssl:
 ifneq ($(ENV),dev)
-	@if [ ! -s $(SSL_DIR)/transcendence.crt ] || [ ! -s $(SSL_DIR)/transcendence.key]; then \
+	@if [ ! -s $(SSL_DIR)/transcendence.crt ] || [ ! -s $(SSL_DIR)/transcendence.key ]; then \
 		mkdir -p $(SSL_DIR)  && \
 		openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
 			-keyout $(SSL_DIR)/transcendence.key \
