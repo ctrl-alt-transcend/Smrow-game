@@ -13,8 +13,6 @@ import {
   type CardProps,
 } from "@mantine/core";
 
-import { Notifications } from "@mantine/notifications";
-
 import { Link } from "react-router";
 
 import { schemaResolver, useForm } from "@mantine/form";
@@ -59,12 +57,10 @@ export function LoginPanel(props: CardProps) {
     }
     try {
       await register(data);
-    } catch {
-      Notifications.show({
-        title: "Server error",
-        message: "Server unavailable. Please try again later.",
-        color: "red",
-      });
+    } catch (error: any) {
+      if (error == undefined) {
+        setError("Server unavailable, please try again later.");
+      } else setError(error);
     }
   });
 
@@ -72,12 +68,10 @@ export function LoginPanel(props: CardProps) {
     setError(null);
     try {
       await login(data);
-    } catch {
-      Notifications.show({
-        title: "Server error",
-        message: "Server unavailable. Please try again later.",
-        color: "red",
-      });
+    } catch (error: any) {
+      if (error == undefined) {
+        setError("Server unavailable, please try again later.");
+      } else setError(error);
     }
   });
 
