@@ -29,6 +29,7 @@ build:
 
 up: ssl install secrets shared
 	docker compose -f $(DOCKER_COMPOSE_FILE) up -d
+	$(MAKE) initdb
 
 watch:
 	@if [ "$(ENV)" = "dev" ]; then \
@@ -114,7 +115,6 @@ studio:
 	DB_PASSWORD_FILE=../secrets/db_password.txt \
 	npx prisma studio
 
-
 ssl:
 ifneq ($(ENV),dev)
 	@if [ ! -s $(SSL_DIR)/transcendence.crt ] || [ ! -s $(SSL_DIR)/transcendence.key ]; then \
@@ -131,4 +131,10 @@ ifneq ($(ENV),dev)
 	fi
 endif
 
-.PHONY: all refresh build up down fclean re secrets migrate initdb install check ssl
+logs-back:
+	docker compose -f $(DOCKER_COMPOSE_FILE) logs backend -f
+
+logs-front:
+	docker compose -f $(DOCKER_COMPOSE_FILE) logs frontend -f
+
+.PHONY: all refresh build up down fclean re secrets migrate initdb install check ssl check-back check-front lint-front lint-back type-front logs-back logs-front

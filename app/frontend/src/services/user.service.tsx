@@ -6,7 +6,9 @@ import {
 } from "shared";
 import type { AxiosResponse } from "axios";
 import type { UploadImage, UserProfile, UpdateProfile } from "shared";
-
+import { gameSocket } from "../sockets/gameSocket";
+import { socialSocket } from "../sockets/socialSocket";
+import { spectateSocket } from "../sockets/spectateSocket";
 export const getCurrentUser = async (): Promise<UserProfile> => {
   try {
     const res: AxiosResponse = await http.get<UserProfile>("/auth/me");
@@ -24,15 +26,24 @@ export function getUserToken(): string {
 }
 
 export async function updateProfile(
-  identifier: string,
   data: UpdateProfile,
 ): Promise<UpdateProfile> {
   try {
     const payload: UpdateProfile = UpdateProfileSchema.parse(data);
-    const res = await http.patch(
-      `/user/update/${encodeURIComponent(identifier)}`,
-      payload,
-    );
+    const res = await http.patch(`/auth/me`, payload);
+
+    if (gameSocket.connected) {
+      gameSocket.disconnect().connect();
+    }
+
+    if (socialSocket.connected) {
+      socialSocket.disconnect().connect();
+    }
+
+    if (spectateSocket.connected) {
+      spectateSocket.disconnect().connect();
+    }
+
     return UpdateProfileSchema.parse(res.data.user);
   } catch (error: any) {
     const apiMessage = error?.response?.data?.message;

@@ -43,7 +43,7 @@ export function ProfileForm({ user }: { user: UserProfile }) {
     setError(null);
     try {
       if (!user) return;
-      const res = await updateProfile(user.id, data);
+      const res = await updateProfile(data);
       notifications.show({ message: "Profile updated" });
       updateUser(res);
       form.setInitialValues(data);
