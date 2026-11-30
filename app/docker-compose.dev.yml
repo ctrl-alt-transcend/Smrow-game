@@ -29,13 +29,14 @@ services:
     container_name: backend
     ports:
       - 3000:3000
-      - 3001:3001
     restart: unless-stopped
     env_file:
       - .env
     environment:
       DB_PASSWORD_FILE: /run/secrets/db_password
       JWT_SECRET_FILE: /run/secrets/jwt_secret
+      NODE_ENV: development
+      LOG_LEVEL: '>=verbose' #['fatal', 'error', 'warn', 'log', 'debug', 'verbose']
     depends_on:
       postgres:
         condition: service_healthy
@@ -69,6 +70,7 @@ services:
       - db_password
     volumes:
       - ./backend/prisma:/app/backend/prisma
+      - uploads-data:/app/backend/uploads
 
   postgres:
     image: postgres:18
@@ -111,6 +113,8 @@ services:
         condition: service_healthy
       backend:
         condition: service_started
+    environment:
+      NODE_ENV: development
     develop:
       watch:
         - action: sync
@@ -135,6 +139,7 @@ services:
 
 volumes:
   postgres-data:
+  uploads-data:
 
 # --- Networks --- #
 

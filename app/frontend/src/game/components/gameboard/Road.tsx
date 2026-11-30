@@ -1,10 +1,11 @@
 import type { RoadProps } from "../../types/gameboard.types";
 import { useHover } from "../../hooks/useGameBoardHover";
-import { getTileFillColor } from "../../utils/tileRendering";
+import { getFillColor } from "../../utils/tileRendering";
+import { ROAD_SIZE, HOVER_EFFECT } from "shared";
 
 export const Road: React.FC<RoadProps> = ({
   data,
-  isSelected,
+  isSelected = false,
   isHovered,
   onHoverChange,
   onClick,
@@ -14,7 +15,7 @@ export const Road: React.FC<RoadProps> = ({
     onMouseEnter,
     onMouseLeave,
   } = useHover(isHovered, onHoverChange);
-  const fillColor = getTileFillColor(
+  const fillColor = getFillColor(
     null,
     data.faction,
     isSelected,
@@ -28,13 +29,13 @@ export const Road: React.FC<RoadProps> = ({
       x2={data.edge.p2.x}
       y2={data.edge.p2.y}
       stroke={fillColor}
-      strokeWidth={isSelected ? 8 : 6}
+      strokeWidth={effectiveIsHovered ? ROAD_SIZE * HOVER_EFFECT : ROAD_SIZE}
       strokeLinecap="round"
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
       onClick={(e) => {
         e.stopPropagation();
-        onClick(data);
+        onClick?.(data);
       }}
       style={{ cursor: "pointer" }}
     />

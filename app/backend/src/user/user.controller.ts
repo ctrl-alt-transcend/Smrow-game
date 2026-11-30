@@ -1,74 +1,110 @@
-import { Controller, Get, Body, Patch, Param, Delete } from '@nestjs/common';
+import {
+  UploadedFile,
+  ParseFilePipe,
+  MaxFileSizeValidator,
+  FileTypeValidator,
+  UseInterceptors,
+  Controller,
+  Get,
+  Body,
+  Patch,
+  Post,
+  Param,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { UserService } from './user.service';
-import { Prisma } from '@prisma/client';
-
+import { type UpdateProfile } from 'shared';
+import 'multer';
+import { JwtAuthGuard } from '../guards/jwt-auth.guard';
+import type { UserProfile, UserPublic } from 'shared';
 @Controller('user')
 export class UserController {
   constructor(readonly userService: UserService) {}
 
-  @Get()
-  findAll() {
-    return this.userService.findAll();
-  }
-
-  @Get('username/:username')
-  findbyUsername(@Param('username') username: string) {
-    return this.userService.findbyUsername(username);
-  }
-
-  @Get('id/:id')
-  findById(@Param('id') id: string) {
-    return this.userService.findById(id);
-  }
-
-  @Get('email/:email')
-  findByMail(@Param('email') email: string) {
-    return this.userService.findByMail(email);
-  }
-
-  @Patch('update/:id')
+  @Patch('update')
+  @UseGuards(JwtAuthGuard)
   async update(
-    @Param('id') username: string,
-    @Body() updateUserDto: Prisma.UserUpdateInput,
+    @Req() req: { user: UserPublic },
+    @Body() updateUserDto: UpdateProfile,
   ) {
-    const updatedUser = await this.userService.update(username, updateUserDto);
-
+    const updatedUser = await this.userService.update(
+      req.user.id,
+      updateUserDto,
+    );
     return {
       message: `User updated correctly`,
       user: {
         id: updatedUser.id,
         email: updatedUser.email,
-        updatedAt: updatedUser.updatedAt,
+        username: updatedUser.username,
+        name: updatedUser.name,
       },
     };
   }
 
-  @Delete('deluser/:username')
-  async removeUser(@Param('username') username: string) {
-    await this.userService.removeUser(username);
-
-    return {
-      status: 204,
-      message: `User: '${username}' has been correctly deleted.`,
-    };
+  @Patch('update/picture')
+  @UseGuards(JwtAuthGuard)
+  @UseInterceptors(FileInterceptor('file'))
+  async uploadPicture(
+    @Req() req: { user: UserPublic },
+    @UploadedFile(
+      new ParseFilePipe({
+        validators: [
+          new MaxFileSizeValidator({ maxSize: 5 * 1024 * 1024 }),
+          new FileTypeValidator({ fileType: /^image\/(png|jpe?g|gif)$/ }),
+        ],
+      }),
+    )
+    file: Express.Multer.File,
+  ) {
+    const updatedUser = await this.userService.updatePicture(req.user.id, file);
+    return { message: 'Picture updated', user: updatedUser };
   }
 
-  // we could save the user using the findbyUsername and then execute the remove(id) istead. this needs to have an exception filter to avoid errors
-  @Delete('deluserid/:username')
-  async removeUserid(@Param('username') username: string) {
-    const user = await this.userService.findbyUsername(username);
-
-    if (user) {
-      await this.userService.remove(user.id);
-    }
-    return {
-      status: 200,
-      message: `User: '${username}' has been correctly deleted.`,
-    };
+  @Get('friendlist')
+  @UseGuards(JwtAuthGuard)
+  getFriendList(@Req() req: { user: UserProfile }) {
+    return this.userService.getFriendList(req.user.id);
   }
 
-  @Delete('id/:id')
-  async remove(@Param('id') id: string) {
-    return this.userService.remove(id);
+  @Get('pendinglist')
+  @UseGuards(JwtAuthGuard)
+  getPendingList(@Req() req: { user: UserProfile }) {
+    return this.userService.getPendingList(req.user.id);
+  }
+
+  @Post('friends/add/:username')
+  @UseGuards(JwtAuthGuard)
+  async addFriend(
+    @Req() req: { user: { id: string } },
+    @Param('username') friendUsername: string,
+  ) {
+    return this.userService.addFriend(req.user.id, friendUsername);
+  }
+
+  @Patch('friends/deny/:friendId')
+  @UseGuards(JwtAuthGuard)
+  async denyRequest(
+    @Req() req: { user: { id: string } },
+    @Param('friendId') friendId: string,
+  ) {
+    return this.userService.denyFriend(req.user.id, friendId);
+  }
+
+  @Patch('friends/accept/:friendId')
+  @UseGuards(JwtAuthGuard)
+  async acceptRequest(
+    @Req() req: { user: { id: string } },
+    @Param('friendId') friendId: string,
+  ) {
+    return this.userService.acceptFriend(req.user.id, friendId);
+  }
+
+  @Get('publicProfile/:username')
+  @UseGuards(JwtAuthGuard)
+  async getPublicProfile(@Param('username') username: string) {
+    return this.userService.getPublicProfile(username);
   }
 }

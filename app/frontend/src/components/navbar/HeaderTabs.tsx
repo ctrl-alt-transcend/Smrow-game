@@ -1,32 +1,32 @@
 import { useState } from "react";
 import {
   IconChevronDown,
-  IconHeart,
+  IconFileText,
+  IconLock,
   IconLogout,
-  IconMessage,
-  IconSettings,
-  IconStar,
-  IconSwitchHorizontal,
 } from "@tabler/icons-react";
 import cx from "clsx";
 import {
+  Avatar,
   Burger,
   Container,
   Divider,
   Drawer,
   Group,
+  Title,
   Menu,
-  ScrollArea,
   Button,
-  Text,
+  Box,
   UnstyledButton,
   useMantineTheme,
+  Anchor,
 } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
 import classes from "./HeaderTabs.module.css";
 import { Link, useLocation } from "react-router";
 import { navLinks } from "./navLinks";
 import { useAuth } from "../../hooks/useAuth";
+import { getAvatarSrc } from "../utils/avatar";
 
 // const user = {
 //   name: 'Mr. Goblin',
@@ -55,7 +55,9 @@ export function HeaderTabs() {
     <div className={classes.header}>
       <Container className={classes.mainSection} size="md">
         <Group justify="space-between">
-          <Text>Build by Goblins</Text>
+          <Anchor component={Link} to={"/home"} fz="lg" fw={500}>
+            <Title size="xl">Amazing Catan</Title>
+          </Anchor>
 
           <Group gap="xs" visibleFrom="sm" component="nav">
             {navLinks.map((link) => (
@@ -73,7 +75,7 @@ export function HeaderTabs() {
           <Burger
             opened={opened}
             onClick={toggle}
-            hiddenFrom="xs"
+            hiddenFrom="sm"
             size="sm"
             aria-label="Toggle navigation"
           />
@@ -88,66 +90,65 @@ export function HeaderTabs() {
           >
             <Menu.Target>
               <UnstyledButton
+                visibleFrom="sm"
                 className={cx(classes.user, {
                   [classes.userActive]: userMenuOpened,
                 })}
               >
                 <Group gap={7}>
-                  {/* <Avatar src={user.image} alt="" radius="xl" size={20} /> */}
-                  <Text fw={500} size="sm" lh={1} mr={3}>
-                    {user?.name}
-                  </Text>
+                  {
+                    <Avatar
+                      src={getAvatarSrc(user?.avatarURL)}
+                      alt="avatar"
+                      radius="xl"
+                      size={28}
+                    />
+                  }
+
                   <IconChevronDown size={12} stroke={1.5} />
                 </Group>
               </UnstyledButton>
             </Menu.Target>
             <Menu.Dropdown>
+              <Menu.Label>Legal</Menu.Label>
+
               <Menu.Item
+                component={Link}
+                to="/privacy"
                 leftSection={
-                  <IconHeart
+                  <IconLock
                     size={16}
-                    color={theme.colors.red[6]}
+                    color={theme.colors.dark[6]}
                     stroke={1.5}
                   />
                 }
               >
-                Liked posts
+                Privacy Policy
               </Menu.Item>
               <Menu.Item
+                component={Link}
+                to="/terms"
                 leftSection={
-                  <IconStar
+                  <IconFileText
                     size={16}
-                    color={theme.colors.yellow[6]}
+                    color={theme.colors.dark[6]}
                     stroke={1.5}
                   />
                 }
               >
-                Saved posts
-              </Menu.Item>
-              <Menu.Item
-                leftSection={
-                  <IconMessage
-                    size={16}
-                    color={theme.colors.blue[6]}
-                    stroke={1.5}
-                  />
-                }
-              >
-                Your comments
+                Terms of Service
               </Menu.Item>
 
-              <Menu.Label>Settings</Menu.Label>
-              <Menu.Item leftSection={<IconSettings size={16} stroke={1.5} />}>
-                Account settings
-              </Menu.Item>
-              <Menu.Item
-                leftSection={<IconSwitchHorizontal size={16} stroke={1.5} />}
-              >
-                Change account
-              </Menu.Item>
+              <Menu.Divider />
               <Menu.Item
                 onClick={handleLogout}
-                leftSection={<IconLogout size={16} stroke={1.5} />}
+                leftSection={
+                  <IconLogout
+                    size={16}
+                    stroke={1.5}
+                    color={theme.colors.red[6]}
+                  />
+                }
               >
                 Logout
               </Menu.Item>
@@ -162,11 +163,10 @@ export function HeaderTabs() {
         size="100%"
         padding="md"
         title="Navigation"
-        hiddenFrom="xs"
+        hiddenFrom="sm"
         zIndex={1000000}
       >
-        <ScrollArea h="calc(100vh - 80px" mx="-md">
-          <Divider my="sm" />
+        <Box h={480} style={{ overflowY: "auto" }}>
           {navLinks.map((link) => (
             <Link
               key={link.to}
@@ -177,7 +177,28 @@ export function HeaderTabs() {
               {link.label}
             </Link>
           ))}
-        </ScrollArea>
+          <Divider my="sm" mx="md" color="gray.3" />
+          <Link to="/privacy" className={classes.drawerLink} onClick={close}>
+            Privacy Policy
+          </Link>
+          <Link to="/terms" className={classes.drawerLink} onClick={close}>
+            Terms of Service
+          </Link>
+          <UnstyledButton
+            className={classes.drawerLink}
+            c="red"
+            w="100%"
+            p="md"
+            fz="sm"
+            fw={500}
+            onClick={() => {
+              close();
+              handleLogout();
+            }}
+          >
+            Logout
+          </UnstyledButton>
+        </Box>
       </Drawer>
     </div>
   );

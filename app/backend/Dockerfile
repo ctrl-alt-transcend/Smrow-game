@@ -1,50 +1,70 @@
+# syntax=docker/dockerfile:1
 #INFO: Use multi-stage builds to reduce image size and better optimize caching
 # Using npm-ci instead of 'npm install' is better practice for production
 # more explaination here: https://stackoverflow.com/questions/52499617/what-is-the-difference-between-npm-install-and-npm-ci
 
-FROM node:26-alpine AS dev
+FROM node:26-alpine AS deps
+WORKDIR /app
+
+COPY package.json package-lock.json ./
+COPY /backend/package.json ./backend/
+COPY shared/package.json ./shared/
+RUN  --mount=type=cache,target=/root/.npm npm ci --workspace=backend --workspace=shared --include-workspace-root
+
+
+FROM deps AS dev
+
+WORKDIR /app
+
+COPY shared/ ./shared/
+COPY backend/ ./backend/
+# Compile shared
+RUN npm run build -w shared
+
 WORKDIR /app/backend
-COPY /backend/package*.json ./
-RUN npm ci
-COPY --exclude=.env backend ./
-COPY shared /app/shared
 RUN npx prisma generate
-EXPOSE 3000
+EXPOSE 3000 3001
 ENTRYPOINT ["npm"]
 CMD ["run", "start:dev"]
-EXPOSE 3000
-EXPOSE 3001
 
 #INFO: build for production
 #
-FROM node:26-alpine AS builder
+FROM dev AS builder
 WORKDIR /app
-COPY --from=dev /app ./
-#RUN npx prisma generate
-RUN npm run build
+# Compile shared
+RUN npm run build -w backend
 
-#INFO: Remove dev dependencies to reduce image size
-#
-FROM node:26-alpine AS pruner
-WORKDIR /app
-COPY package*.json ./
-COPY prisma ./prisma
-RUN npm ci --omit=dev && npm cache clean --force \
-    && npx prisma generate
+#INFO: remove dev dependencies to reduce image size
+RUN npm prune --omit=dev --workspace=backend --workspace=shared --include-workspace-root
 
-#INFO: the image gonne be used to run the application
+#INFO: the image that is gonna  be used to run the application
 #
-FROM node:22-alpine AS runner
+FROM node:26-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production
-RUN addgroup -g 1001 -S nestjs && \
-    adduser -S nestjs -u 1001
-COPY --from=pruner /app/node_modules ./node_modules
-COPY --from=pruner /app/node_modules/.prisma ./node_modules/.prisma
-COPY --from=pruner /app/generated ./generated
-COPY --from=builder /app/dist ./dist
-USER nestjs
-CMD ["node", "/app/dist/src/main.js"]
-EXPOSE 3000
-EXPOSE 3001
+ENV NODE_OPTIONS="--dns-result-order=ipv4first"
+RUN addgroup -g 1001 -S nestjs && adduser -S nestjs -u 1001 && \
+mkdir -p /app/backend/uploads/avatars && chown -R nestjs:nestjs /app/backend/uploads
 
+RUN echo "avatars created"
+
+#copy compiled production dependencies
+COPY --from=builder --chown=nestjs:nestjs /app/node_modules ./node_modules
+COPY --from=builder --chown=nestjs:nestjs /app/backend/node_modules ./backend/node_modules
+
+
+#copy the shared dependencies
+COPY --from=builder /app/shared/package.json ./shared/package.json
+COPY --from=builder /app/shared/dist ./shared/dist
+
+COPY --from=builder --chown=nestjs:nestjs /app/backend/package.json ./backend/package.json
+COPY --from=builder --chown=nestjs:nestjs /app/backend/dist ./backend/dist
+COPY --from=builder --chown=nestjs:nestjs /app/backend/src/strategies ./backend/src/strategies
+COPY --from=builder --chown=nestjs:nestjs /app/backend/src/config ./backend/src/config
+COPY --from=builder --chown=nestjs:nestjs /app/backend/prisma ./backend/prisma
+COPY --from=builder --chown=nestjs:nestjs /app/backend/prisma7.config.ts ./backend/prisma7.config.ts
+
+WORKDIR /app/backend
+USER nestjs
+EXPOSE 3000 3001
+CMD ["sh", "-c", "npx prisma migrate deploy && node dist/main.js"]

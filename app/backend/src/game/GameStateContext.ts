@@ -1,268 +1,47 @@
 import {
-  /*type GameBoard,*/
-  classicLayout,
-  /*RoadData,*/
-  /*SettlementData,*/
   Faction,
-  FACTION_COLORS,
-} from '@shared/game/gameboard.types';
-import type {
+  Action,
+  Phase,
+  LandType,
+  ResourceType,
+  ROBBER_ROLL,
+  GUIDE_LOG,
+  LAND_RESOURCE,
+  YOU_ALREADY_ROLLED,
+  SETTLEMENT,
+  ROAD,
+  PERSONNAL_LOG_LIMIT,
+  ROBBER_NAME,
+  ROLLED_A,
+  PlayerPublicDto,
+} from 'shared';
+import {
+  GameBoard,
+  GameBoardGraph,
   GameData,
   GameDataDto,
+  SettlementData,
   Player,
-  GameResponse,
-  BuildRequestPayload,
-} from '@shared/game/game.types';
-import { rollDice, funnyLogs, isBuildRequestPayload } from './game.utils';
-import { initGameBoard } from './calculation/initGameBoard';
-
-/**
- * STATE DESIGN PATTERN
- */
-
-/**
- * The Context defines the interface of interest to clients. It also maintains a
- * reference to an instance of a State subclass, which represents the current
- * state of the Context.
- */
-class GameStateContext {
-  /** @type {State} A reference to the current state of the Context. */
-  private state!: State;
-  protected game!: GameData;
-  // protected board!: GameBoard;
-
-  private factionSwitch: number = 0;
-
-  constructor(gameId: string, state: State) {
-    this.game = {
-      players: new Map<string, Player>(),
-      startingRolls: new Map<string, number | null>(),
-      turnCount: 0,
-      turnOrder: [],
-      currentTurnIndex: 0,
-      gameId: gameId,
-      masterLog: '...',
-      diceRoll: 0,
-      board: initGameBoard(classicLayout),
-    };
-    //this.board = initGameBoard(classicLayout);
-    this.initGameData(); //⚠️ FOR TESTING WITH MOCKED VALUE
-    this.initStartingRolls();
-    this.transitionTo(state);
-    // this.game.players.forEach((value: Player, key: string) => {
-    // console.log(
-    //   `GameStateContext:constructor: playerId: ${key}, value: ${value}`,
-    // );
-    // });
-  }
-
-  /**
-   * assignFaction();
-   * Watchout for client disconnection! Must handle that properly later!
-   */
-  private assignFaction(): Faction {
-    switch (this.factionSwitch) {
-      case 1:
-        return Faction.BOURSES_BLEUES;
-      case 2:
-        return Faction.POURPRES_CHYBRES;
-      case 3:
-        return Faction.ROUGES_FIACS;
-      case 4:
-        return Faction.UREE_JAUNE;
-      default:
-        return Faction.DEFAULT;
-    }
-  }
-
-  public initPlayer(playerId: string): Player {
-    return {
-      playerId: playerId,
-      score: 0,
-      firstDice: 0,
-      secondDice: 0,
-      settlementsBuilt: 0,
-      roadsBuilt: 0,
-      level: 1,
-      username: playerId,
-      avatarURL: null,
-      faction: this.assignFaction(),
-      ressources: {
-        wood: 0,
-        brick: 0,
-        hay: 0,
-        sheep: 0,
-        rock: 0,
-      },
-    };
-  }
-
-  protected initGameData() {
-    //⚠️ FOR TESTING //TEST: REMOVE THIS IN PROD
-    // Mock other players
-    //this.game.players.set('spagg', this.initPlayer('spagg'));
-    //this.game.players.set('enriquest', this.initPlayer('enriquest'));
-    // Mock prebuilt map
-    // ...
-  }
-
-  private initStartingRolls(): void {
-    this.game.startingRolls.clear();
-    for (const playerId of this.game.players.keys()) {
-      this.game.startingRolls.set(playerId, null);
-    }
-  }
-
-  /** The Context allows changing the State object at runtime. */
-  public transitionTo(newState: State): void {
-    // console.log(
-    //   `➡️ GamePhase: transition to ${(<any>newState).constructor.name}.`,
-    // );
-    this.state = newState;
-    this.state.setGameState(this);
-  }
-
-  //@MessageBody() payload: { kind: 'road' | 'settlement'; id: string; data: RoadData | SettlementData }
-
-  /** The Context delegates part of its behavior to the current State object. */
-  public diceRequest(playerId: string | null): GameResponse {
-    return this.state.dice(playerId);
-  }
-  public buildRequest(
-    playerId: string | null,
-    payload: BuildRequestPayload | null,
-  ): GameResponse {
-    return this.state.build(playerId, payload);
-  }
-  public phaseCheckRequest() {
-    return this.state.phaseCheck();
-  }
-
-  /** Getters */
-  public getGameData(): GameData {
-    return this.game;
-  }
-  public getGameId(): string {
-    return this.game.gameId;
-  }
-  public getPlayers(): Map<string, Player> {
-    return this.game.players;
-  }
-  public getStartingRolls(): Map<string, number | null> {
-    return this.game.startingRolls;
-  }
-  public getTurnCount(): number {
-    return this.game.turnCount;
-  }
-  public getCurrentTurnIndex(): number {
-    return this.game.currentTurnIndex;
-  }
-
-  public getGameDataDto(): GameDataDto {
-    const gameData = this.getGameData();
-    return {
-      players: Array.from(gameData.players.values()),
-      gameId: gameData.gameId,
-      diceRoll: gameData.diceRoll,
-      masterLog: gameData.masterLog,
-      board: gameData.board,
-    };
-  }
-
-  public getFactionColor(playerId: string): string {
-    const player = this.getPlayerById(playerId);
-    if (!player) {
-      throw new Error(`getFactionColor: Unknown playerId: ${playerId}`);
-    }
-    return FACTION_COLORS[player.faction];
-  }
-
-  public getCurrentPlayer(): Player | undefined {
-    return this.game.players.get(
-      this.game.turnOrder[this.game.currentTurnIndex],
-    );
-  }
-  public getPlayerById(playerId: string): Player | undefined {
-    return this.game.players.get(playerId);
-  }
-  public isPlayersTurn(playerId: string): Player | null {
-    const player = this.getPlayerById(playerId);
-    if (!player) {
-      throw new Error(`Unknown playerId: ${playerId}`);
-    }
-    const currentPlayer = this.getCurrentPlayer();
-    if (!currentPlayer) {
-      return null;
-    }
-    if (player.playerId !== currentPlayer.playerId) {
-      return null;
-    }
-    return player;
-  }
-
-  public hasRolledBothDices(p: Player): boolean {
-    if (p.firstDice !== 0 && p.secondDice !== 0) {
-      return true;
-    }
-    return false;
-  }
-
-  /** Setters */
-  public setDiceRoll(roll: number | null) {
-    this.game.diceRoll = roll;
-  }
-  public setMasterLog(log: string | null) {
-    this.game.masterLog = log;
-  }
-  public setTurnOrder(newTurnOrder: string[]) {
-    this.game.turnOrder = newTurnOrder;
-  }
-  public resetDices(p: Player) {
-    p.firstDice = 0;
-    p.secondDice = 0;
-  }
-  public resetAllDices() {
-    // safe version of the loop
-    //for (const [key, value] of this.game.players) {
-    //  console.log(key);
-    //  this.resetDices(value);
-    //}
-
-    this.game.players.forEach((value) => {
-      this.resetDices(value);
-    });
-  }
-
-  private updateValue(
-    currentValue: number,
-    limit: number,
-    newValue: number | undefined,
-  ): number {
-    if (newValue !== undefined) {
-      return newValue;
-    } else if (currentValue + 1 === limit) {
-      return 0;
-    } else {
-      return currentValue + 1;
-    }
-  }
-
-  public setTurnCount(count: number | undefined) {
-    this.game.turnCount = this.updateValue(
-      this.game.turnCount,
-      this.game.players.size + 1,
-      count,
-    );
-  }
-
-  public setCurrentTurnIndex(index: number | undefined) {
-    this.game.currentTurnIndex = this.updateValue(
-      this.game.currentTurnIndex,
-      this.game.players.size,
-      index,
-    );
-  }
-}
+  BuildPayload,
+  TradePayload,
+  PlayerDto,
+  SettingsData,
+  DiceRoll,
+  NotifColor,
+} from 'shared';
+import { updateValue, funnyRollLog } from './game.utils';
+import { buildCheck, BuildingsInGame } from './calculation/handleBuilds';
+import { createGameBoard } from './calculation/createGameBoard';
+import { tradeCheck } from './calculation/handleTrade';
+import {
+  addStartingResources,
+  produceResources,
+} from './calculation/handleResources';
+import {
+  randomizeFirstSettlement,
+  randomizeRobber,
+} from './calculation/randomizeGameBoard';
+import { Logger } from '@nestjs/common';
 
 /**
  * The base State class declares methods that all Concrete State should
@@ -276,195 +55,1013 @@ abstract class State {
   public setGameState(newGameState: GameStateContext) {
     this.state = newGameState;
   }
-  public abstract dice(playerId: string | null): GameResponse;
-  public abstract build(
-    playerId: string | null,
-    payload: BuildRequestPayload | null,
-  ): GameResponse;
   public abstract phaseCheck(): void;
-}
-
-// Concrete game loop phases
-/**
- * Concrete States implement various behaviors, associated with a state of the
- * Context.
- */
-class StartingPhase extends State {
-  public dice(playerId: string): GameResponse {
-    console.log(`🏁🎲StartingPhase:dice: handles diceRequest from ${playerId}`);
-    const p = this.state.getPlayerById(playerId);
-    if (p === undefined) {
-      throw new Error(`Unknown playerId: ${playerId}`);
-    }
-    const roll: GameResponse = rollDice(p);
-    if (this.state.hasRolledBothDices(p) && roll.value) {
-      console.log(
-        `🏁🎲StartingPhase:dice: ${p.playerId} rolled both dices and got a total of ${p.firstDice + p.secondDice}`,
-      );
-      this.state.getStartingRolls().set(playerId, p.firstDice + p.secondDice);
-      this.state.setCurrentTurnIndex(undefined);
-      return {
-        value: null,
-        message: funnyLogs(p.playerId, p.firstDice + p.secondDice),
-        board: null,
-      };
-    }
-    return { value: roll.value, message: roll.message, board: null };
-  }
-
-  public build(): GameResponse {
-    console.log('🏁🔨StartingPhase:build: handles buildRequest.');
-    return {
-      value: null,
-      message: `🏁🔨StartingPhase:build: action forbidden during this phase.`,
-      board: null,
-    };
-  }
-
-  public computeTurnOrder() {
-    const rolls = this.state.getStartingRolls();
-
-    // 1. Tout le monde doit avoir lancé
-    const size: number = this.state.getPlayers().size;
-    if (rolls.size !== size) {
-      throw new Error(` Waiting for ${size - rolls.size} player(s) to roll`);
-    }
-
-    const entries = Array.from(rolls.entries());
-    const pending = entries.filter(([, value]) => value === null);
-    if (pending.length > 0) {
-      throw new Error(
-        ` Players who haven't rolled: ${pending.map(([id]) => id).join(', ')}`,
-      );
-    }
-
-    // 2. Tri décroissant. sort() est stable : à valeur égale,
-    //    l'ordre d'insertion (= ordre des sièges) est conservé.
-    entries.sort(([, a], [, b]) => (b as number) - (a as number));
-    this.state.setTurnOrder(entries.map(([playerId]) => playerId));
-  }
-
-  public phaseCheck(): void {
-    try {
-      this.computeTurnOrder();
-    } catch {
-      //console.log('🏁🔎StartingPhase:phaseCheck: ' + error);
-      return;
-    }
-    this.state.resetAllDices();
-    const p = this.state.getCurrentPlayer();
-    if (p) {
-      console.log(
-        `🏁🔎StartingPhase:phaseCheck: everybody is ready and ${p.playerId} is starting!`,
-      );
-    }
-    this.state.transitionTo(new RessourcePhase());
-  }
-}
-
-class RessourcePhase extends State {
-  public dice(playerId: string): GameResponse {
-    console.log(
-      `🪵🎲RessourcePhase:dice: handles diceRequest from ${playerId}`,
+  public abstract dice(username: string | void): void;
+  public abstract skip(username: string | void): void;
+  public abstract build(
+    username: string | void,
+    payload: BuildPayload | void,
+  ): void;
+  public abstract trade(
+    username: string | void,
+    payload: TradePayload | void,
+  ): void;
+  protected deny(action: Action, phase: Phase, username: string): void {
+    const p = this.state.getPlayerByUsername(username);
+    if (!p) return;
+    this.state.setPersonalLog(
+      p,
+      this.state.forbiddenActionLog(action, phase),
+      NotifColor.RED,
     );
-    const p = this.state.isPlayersTurn(playerId);
-    if (!p) {
-      return { value: null, message: "It's not your turn !", board: null };
-    }
-    const roll: GameResponse = rollDice(p);
-    if (this.state.hasRolledBothDices(p) && roll.value) {
-      console.log(
-        `🪵🎲RessourcePhase:dice: ${p.playerId} rolled both dices and got a total of ${p.firstDice + p.secondDice}`,
-      );
-      this.state.getStartingRolls().set(playerId, p.firstDice + p.secondDice);
-      // Todo 🚩
-      // - collect ressources
-      //this.state.resetDices(p); //⚠️ HARDCODED: dont reset here? (dispatch ressources before)
-      this.state.setCurrentTurnIndex(undefined);
-      this.state.setTurnCount(undefined);
-      return {
-        value: null,
-        message: funnyLogs(p.playerId, p.firstDice + p.secondDice),
-        board: null,
-      };
-    }
-    return { value: roll.value, message: roll.message, board: null };
   }
+}
 
-  public build(): GameResponse {
-    console.log('🪵🔨RessourcePhase:build: handles buildRequest.');
-    return {
-      value: null,
-      message: `🪵RessourcePhase:build: action forbidden during this phase.`,
-      board: null,
+/**
+ * @brief define the fonction signature
+ * PlayerNotifier is a callback function that is called when the player turn expires
+ */
+export type PlayerNotifier = (id: string, username: string) => void;
+
+/**
+ * The Context defines the interface of interest to clients. It also maintains a
+ * reference to an instance of a State subclass, which represents the current
+ * state of the Context.
+ */
+class GameStateContext {
+  private readonly logger = new Logger(GameStateContext.name);
+  private readonly notify: PlayerNotifier;
+
+  protected data!: GameData;
+  protected graph!: GameBoardGraph;
+  protected settings!: SettingsData;
+  protected buildings: BuildingsInGame = new Map();
+  private state!: State;
+  private turnTimeoutId: NodeJS.Timeout | null = null;
+  private logId: number = 0;
+  private rollId: number = 0;
+  private factionSwitch: number = 0;
+  private roundCount: number = 0;
+  private turnCount: number = 0;
+  private turnStart: number = 0;
+  private quittingPlayersCount: number = 0;
+
+  constructor(
+    gameId: string,
+    settings: SettingsData,
+    state: State,
+    notify: PlayerNotifier,
+  ) {
+    this.notify = notify;
+    this.settings = settings;
+    const { board, graph } = createGameBoard(this.settings.gameboardLayout);
+    this.graph = graph;
+    this.data = {
+      gameId: gameId,
+      board: board,
+      players: new Map<string, Player>(),
+      startingRolls: new Map<string, number>(),
+      currentPhase: Phase.PENDING,
+      turnIndex: 0,
+      turnOrder: [],
+      masterLog: `${Phase.START}: roll the dices`,
+      dicesSum: 0,
+      whosTurn: '',
+      winner: null,
+      winCondition: null,
+      gameTerminated: false,
     };
+    this.transitionTo(state);
   }
 
-  public phaseCheck(): void {
-    if (this.state.getTurnCount() !== this.state.getPlayers().size) {
-      //console.log(`🪵🔎RessourcePhase:phaseCheck: some player didn't't played yet. (turn count: ${this.state.getTurnCount()})`);
+  public initPlayer(
+    id: string,
+    username: string,
+    avatarURL: string | null,
+    level: number,
+  ): Player {
+    const newPlayer: Player = {
+      id: id,
+      username: username,
+      victoryPoints: 0,
+      timeToPlay: 0,
+      level: level,
+      firstDice: 0,
+      secondDice: 0,
+      settlementsBuilt: new Map<string, SettlementData>(),
+      avatarURL: avatarURL,
+      faction: Faction.UNOCCUPIED,
+      guideLog: `${GUIDE_LOG[Phase.START]}`,
+      personalLog: [],
+      currentRoll: {
+        id: this.rollId++,
+        val: null,
+      },
+      resources: {
+        wood: this.settings.woodBonus,
+        brick: this.settings.brickBonus,
+        wheat: this.settings.wheatBonus,
+        sheep: this.settings.sheepBonus,
+        ore: this.settings.oreBonus,
+      },
+      firstSettlementPlaced: false,
+    };
+    this.setPersonalLog(
+      newPlayer,
+      `Welcome to ${this.settings.gameboardLayout} ${username}`,
+      NotifColor.GREEN,
+    );
+    return newPlayer;
+  }
+
+  public transitionTo(newState: State): void {
+    this.state = newState;
+    this.state.setGameState(this);
+  }
+
+  private startGame(username: string) {
+    if (this.getCurrentPhase() !== Phase.PENDING) {
       return;
     }
-    this.state.setTurnCount(0);
-    this.state.setCurrentTurnIndex(0);
-    this.state.resetAllDices();
-    console.log('🪵🔎RessourcePhase:phaseCheck: everybody is ready!');
+    const playersSize = this.getPlayers().size;
+    if (playersSize < 2) {
+      const player = this.getPlayerByUsername(username);
+      if (player) {
+        this.setPersonalLog(
+          player,
+          'Not enough players to start the game.',
+          NotifColor.PURPLE,
+        );
+      }
+      return;
+    }
+    this.logger.verbose(
+      `Game ${this.getGameId()}: starting with ${playersSize} players`,
+    );
+    this.launchGame();
+  }
+
+  /***********************************
+   * Requests
+   **********************************/
+  public startRequest(username: string) {
+    this.startGame(username);
+  }
+  public diceRequest(username: string) {
+    return this.state.dice(username);
+  }
+  public skipRequest(username: string) {
+    this.state.skip(username);
+  }
+  public phaseCheckRequest(): void {
+    return this.state.phaseCheck();
+  }
+  public tradeRequest(username: string, payload: TradePayload | void) {
+    return this.state.trade(username, payload);
+  }
+  public buildRequest(username: string, payload: BuildPayload | void) {
+    this.state.build(username, payload);
+  }
+
+  /***********************************
+   * Getters
+   **********************************/
+  public getGameData(): GameData {
+    return this.data;
+  }
+  public getBoard(): GameBoard {
+    return this.data.board;
+  }
+  public getGraph(): GameBoardGraph {
+    return this.graph;
+  }
+  public getBuildings(): BuildingsInGame {
+    return this.buildings;
+  }
+  public getGameId(): string {
+    return this.data.gameId;
+  }
+  public getWhosTurn(): string {
+    return this.data.whosTurn;
+  }
+  public getLogId(): number {
+    return this.rollId;
+  }
+  public getPlayers(): Map<string, Player> {
+    return this.data.players;
+  }
+  public getStartingRolls(): Map<string, number> {
+    return this.data.startingRolls;
+  }
+  public getTurnOrder(): Array<string> {
+    return this.data.turnOrder;
+  }
+  public getTurnCount(): number {
+    return this.turnCount;
+  }
+  public getSettings(): SettingsData {
+    return this.settings;
+  }
+  public getCurrentTurnIndex(): number {
+    return this.data.turnIndex;
+  }
+  public getQuittingPlayersCount(): number {
+    return this.quittingPlayersCount;
+  }
+  public getRoundCount(): number {
+    return this.roundCount;
+  }
+  public getCurrentPhase(): Phase {
+    return this.data.currentPhase;
+  }
+  public getMasterLog(): string {
+    return this.data.masterLog;
+  }
+  public getPlayerByUsername(username: string): Player | undefined {
+    return this.data.players.get(username);
+  }
+  public getCurrentPlayer(): Player | undefined {
+    return this.data.players.get(this.data.turnOrder[this.data.turnIndex]);
+  }
+  public isGameTerminated(): boolean {
+    return this.data.gameTerminated;
+  }
+  public hasRolledBothDices(p: Player): boolean {
+    if (p.firstDice !== 0 && p.secondDice !== 0) {
+      return true;
+    }
+    return false;
+  }
+  public getPlayerPublicDto(player: Player): PlayerPublicDto {
+    return {
+      id: player.id,
+      username: player.username,
+      level: player.level,
+      victoryPoints: player.victoryPoints,
+      timeToPlay: player.timeToPlay,
+      firstDice: player.firstDice,
+      secondDice: player.secondDice,
+      currentRoll: player.currentRoll,
+      faction: player.faction,
+      avatarURL: player.avatarURL,
+    };
+  }
+  public getPlayerDto(p: Player): PlayerDto {
+    return {
+      id: p.id,
+      username: p.username,
+      victoryPoints: p.victoryPoints,
+      timeToPlay: this.getTimeLeft(p.username),
+      firstDice: p.firstDice,
+      secondDice: p.secondDice,
+      level: p.level,
+      avatarURL: p.avatarURL,
+      faction: p.faction,
+      currentRoll: p.currentRoll,
+      personalLog: p.personalLog,
+      guideLog: p.guideLog,
+      resources: p.resources,
+    };
+  }
+  public getGameDataDto(username: string): GameDataDto | null {
+    const gameData = this.getGameData();
+    const me =
+      this.getPlayerByUsername(username) ??
+      this.getPlayerByUsername(this.getWhosTurn());
+    if (!me) return null;
+
+    const playersPublic: PlayerPublicDto[] = [
+      ...this.getPlayers().values(),
+    ].map((player) => this.getPlayerPublicDto(player));
+    return {
+      currentPlayer: this.getPlayerDto(me),
+      winner: gameData.winner,
+      winCondition: gameData.winCondition,
+      players: playersPublic,
+      gameId: gameData.gameId,
+      dicesSum: gameData.dicesSum,
+      masterLog: gameData.masterLog,
+      board: gameData.board,
+      whosTurn: gameData.whosTurn,
+      currentPhase: gameData.currentPhase,
+      gameTerminated: gameData.gameTerminated,
+      settings: this.settings,
+    };
+  }
+  public isPlayersTurn(username: string): Player | null {
+    const p = this.getPlayerByUsername(username);
+    if (!p) return null;
+    if (p.username !== this.data.whosTurn) {
+      this.setPersonalLog(p, "It's not you turn !", NotifColor.RED);
+      return null;
+    }
+    return p;
+  }
+  /***********************************
+   * Setters
+   **********************************/
+  public setDicesSum(roll: number) {
+    this.data.dicesSum = roll;
+  }
+  public setMasterLog(log: string) {
+    this.data.masterLog = log;
+  }
+  public setCurrentPhase(phase: Phase) {
+    this.data.currentPhase = phase;
+  }
+  public setTurnOrder(newTurnOrder: string[]) {
+    this.data.turnOrder = newTurnOrder;
+  }
+  public setGuideLog(p: Player, message: string) {
+    p.guideLog = message;
+  }
+  public setGameTerminated(isTerminated: boolean) {
+    this.data.gameTerminated = isTerminated;
+  }
+  public setAllGuideLogs(message: string) {
+    this.getGameData().players.forEach((player) => {
+      this.setGuideLog(player, message);
+    });
+  }
+  public setPersonalLog(p: Player, message: string, type: NotifColor) {
+    p.personalLog.push({
+      id: this.logId++,
+      message: message,
+      color: type,
+    });
+    if (p.personalLog.length > PERSONNAL_LOG_LIMIT) {
+      p.personalLog.splice(0, p.personalLog.length - PERSONNAL_LOG_LIMIT);
+    }
+  }
+  public setAllPersonalLog(
+    message: string,
+    type: NotifColor,
+    currentusername?: string,
+  ) {
+    this.data.players.forEach((player) => {
+      if (currentusername && player.username !== currentusername) {
+        this.setPersonalLog(player, message, type);
+      }
+    });
+  }
+  public resetAllDices() {
+    this.data.players.forEach((player) => {
+      this.resetDices(player);
+    });
+  }
+  public resetDices(p: Player) {
+    p.firstDice = 0;
+    p.secondDice = 0;
+  }
+  public setTurnIndex(index?: number) {
+    this.data.turnIndex = updateValue(
+      this.data.turnIndex,
+      this.data.players.size + 1,
+      index,
+    );
+    this.data.whosTurn = this.data.turnOrder[this.data.turnIndex];
+  }
+  public setTurnCount(count?: number) {
+    if (count !== undefined) {
+      this.turnCount = count;
+    } else {
+      this.turnCount++;
+    }
+  }
+  public setNextPlayer(index?: number) {
+    this.stopWatch();
+    const p = this.getCurrentPlayer();
+    if (p) p.timeToPlay = 0;
+    let next: Player | undefined = undefined;
+    for (let i = 0; i < this.data.turnOrder.length && next === undefined; i++) {
+      this.setTurnIndex(index);
+      next = this.getCurrentPlayer();
+    }
+    this.setTurnCount(index);
+    this.setMasterLog(
+      `${this.getCurrentPhase()}: ${this.getCurrentPlayer()?.username} is playing ...`,
+    );
+    this.startWatch();
+  }
+  public setVictory(winner: string, winCondition: string) {
+    this.data.winner = winner;
+    this.data.winCondition = winCondition;
+  }
+  private pickFaction(): Faction {
+    switch (this.factionSwitch++) {
+      case 0:
+        return Faction.NILBOG;
+      case 1:
+        return Faction.GRODD;
+      case 2:
+        return Faction.CORMYR;
+      case 3:
+        return Faction.ACHERON;
+      default:
+        return Faction.DEFAULT;
+    }
+  }
+  public assignFactions() {
+    this.factionSwitch = 0;
+    this.data.players.forEach((player) => {
+      player.faction = this.pickFaction();
+    });
+  }
+  public removePlayer(username: string) {
+    this.data.players.delete(username);
+    this.data.startingRolls.delete(username);
+    const idx = this.data.turnOrder.indexOf(username);
+    if (idx !== -1) {
+      this.quittingPlayersCount++;
+      this.data.turnOrder.splice(idx, 1);
+      if (this.data.turnOrder.length === 0) return;
+      this.turnCount++;
+      if (this.data.whosTurn === username) {
+        this.setNextPlayer();
+      }
+      if (idx < this.data.turnIndex) {
+        this.data.turnIndex--;
+      }
+    }
+    this.setAllPersonalLog(`${username} leaved the game!`, NotifColor.GREEN);
+    this.phaseCheckRequest();
+    this.notifyAllPlayers();
+  }
+
+  /***********************************
+   * Methods
+   **********************************/
+  public notifyAllPlayers() {
+    this.data.players.forEach((player) => {
+      this.notify(player.id, player.username);
+    });
+  }
+
+  public launchGame() {
+    if (this.isVictory()) return;
+    if (this.getPlayers().size === 0) {
+      this.data.gameTerminated = true;
+      return;
+    }
+    this.assignFactions();
+    this.setCurrentPhase(Phase.START);
+    const first = this.getPlayers().values().next().value as Player | undefined;
+    if (first) this.data.whosTurn = first.username;
+    this.data.players.forEach((player) => {
+      this.setPersonalLog(
+        player,
+        "Everybody's ready! The game starts!",
+        NotifColor.PURPLE,
+      );
+    });
+    this.notifyAllPlayers();
+    this.transitionTo(new StartPhase());
+    this.startWatch();
+  }
+  public forbiddenActionLog(action: Action, phase: Phase): string {
+    return `You can't ${action} during ${phase}`;
+  }
+  private everybodyRollDices() {
+    this.data.players.forEach((p) => {
+      if (p.firstDice === 0) this.diceRequest(p.username);
+      if (p.secondDice === 0) {
+        this.diceRequest(p.username);
+        this.logger.log(
+          `Game [${this.data.gameId}]: no actions within the elapsed time ` +
+            `(${this.settings.turnDurationSeconds} seconds), auto-play for ` +
+            `${p.username} during « ${this.getCurrentPhase()} »`,
+        );
+      }
+    });
+  }
+  public rollDice(p: Player): DiceRoll {
+    const roll: DiceRoll = { val: null, id: 0 };
+    roll.val = Math.floor(Math.random() * 6) + 1;
+    roll.id = this.rollId++;
+    if (p.firstDice === 0) {
+      p.firstDice = roll.val;
+      this.setPersonalLog(p, `You ${ROLLED_A} ${roll.val}`, NotifColor.GREEN);
+      this.setAllPersonalLog(
+        `${p.username} ${ROLLED_A} ${roll.val}`,
+        NotifColor.PURPLE,
+        p.username,
+      );
+    } else if (p.secondDice === 0) {
+      p.secondDice = roll.val;
+      this.setPersonalLog(p, `You ${ROLLED_A} ${roll.val}`, NotifColor.GREEN);
+      this.setAllPersonalLog(
+        `${p.username} ${ROLLED_A} ${roll.val}`,
+        NotifColor.PURPLE,
+        p.username,
+      );
+    } else {
+      roll.val = null;
+      this.setPersonalLog(p, `${YOU_ALREADY_ROLLED}`, NotifColor.RED);
+    }
+    return roll;
+  }
+  public setupNextPhase(
+    nextPhase: Phase,
+    playerMode: 'reset' | 'advance' | 'keep' = 'reset',
+  ): void {
+    if (this.isVictory()) return;
+    this.quittingPlayersCount = 0;
+    if (playerMode !== 'keep') {
+      this.setNextPlayer(playerMode === 'reset' ? 0 : undefined);
+      if (nextPhase === Phase.RESOURCES && this.data.turnIndex === 0) {
+        this.roundCount++;
+      }
+    }
+    this.setTurnCount(0);
+    this.setCurrentPhase(nextPhase);
+    this.setMasterLog(
+      `${this.getCurrentPhase()}: ${this.getCurrentPlayer()?.username} is playing ...`,
+    );
+    this.setAllGuideLogs(`${GUIDE_LOG[nextPhase]}`);
+    if (playerMode !== 'keep') this.resetAllDices();
+  }
+  public isVictory(): boolean {
+    if (this.isGameTerminated()) return true;
+    this.data.players.forEach((player) => {
+      if (this.data.players.size <= 1) {
+        this.setVictory(player.username, `Only player left in game !`);
+        this.setGameTerminated(true);
+        return;
+      }
+      if (player.victoryPoints >= this.getSettings().pointsToWin) {
+        this.setVictory(
+          player.username,
+          `Won by earning ${player.victoryPoints} victory points !`,
+        );
+        this.setAllGuideLogs(`${this.data.winner} ${this.data.winCondition}`);
+        this.setGameTerminated(true);
+        return;
+      }
+    });
+    if (this.isGameTerminated()) {
+      this.stopWatch();
+    }
+    return this.isGameTerminated();
+  }
+  public resourcesProduction(placementPhase: boolean) {
+    for (const [settlementId, player] of this.buildings) {
+      const graphEntry = this.graph.get(settlementId);
+      if (!graphEntry) continue;
+      graphEntry.adjacentTiles.forEach((tile) => {
+        let prod: number = 0;
+        if (placementPhase === true) {
+          prod = produceResources(
+            tile.land,
+            player.resources,
+            this.settings.resourcesMultiplier,
+          );
+        } else if (tile.value === this.data.dicesSum && !tile.hasRobber) {
+          const settlement = player.settlementsBuilt.get(settlementId);
+          if (settlement)
+            prod = produceResources(
+              tile.land,
+              player.resources,
+              this.settings.resourcesMultiplier,
+              settlement.isCity,
+            );
+        }
+        if (prod > 0) {
+          this.setPersonalLog(
+            player,
+            `You produced ${prod} ${LAND_RESOURCE[tile.land]}`,
+            NotifColor.GREEN,
+          );
+        } else if (tile.land == LandType.DESERT && !placementPhase) {
+          this.setPersonalLog(
+            player,
+            `You didn't produce anything with your ${LandType.DESERT} ...`,
+            NotifColor.PURPLE,
+          );
+        } else if (tile.hasRobber && !placementPhase) {
+          this.setPersonalLog(
+            player,
+            `${ROBBER_NAME} stole your ${LAND_RESOURCE[tile.land]} production !`,
+            NotifColor.PURPLE,
+          );
+        }
+      });
+    }
+  }
+  public robberRule(threshold: number): void {
+    this.data.players.forEach((player) => {
+      const totalCount = Object.values(player.resources).reduce(
+        (sum, count) => sum + count,
+        0,
+      );
+      if (totalCount <= threshold) return;
+      const toDiscard = Math.floor(totalCount / 2);
+      const pool: ResourceType[] = [];
+      for (const [resource, count] of Object.entries(player.resources)) {
+        for (let i = 0; i < count; i++) pool.push(resource as ResourceType);
+      }
+      for (let i = 0; i < toDiscard; i++) {
+        const pickIndex = Math.floor(Math.random() * pool.length);
+        const picked = pool.splice(pickIndex, 1)[0];
+        if (player.resources[picked] >= 1) player.resources[picked] -= 1;
+      }
+      this.setPersonalLog(
+        player,
+        `${ROBBER_NAME} robbed you ${toDiscard} resources !`,
+        NotifColor.PURPLE,
+      );
+    });
+    randomizeRobber(this.data.board.layout);
+  }
+  public afkDuringPlacement(p: Player) {
+    addStartingResources(p.resources);
+    if (p.firstSettlementPlaced) return;
+    let response = { valid: false, message: '' };
+    for (let tries = 0; tries < 10; tries++) {
+      const buildPayload = randomizeFirstSettlement(this.graph);
+      if (!buildPayload) break;
+      response = buildCheck(
+        buildPayload,
+        p,
+        this.getBoard(),
+        this.getGraph(),
+        this.getBuildings(),
+        this.getSettings(),
+        true,
+      );
+      if (response.valid === true) break;
+    }
+    p.firstSettlementPlaced = true;
+  }
+
+  /***********************************
+   * Turn Watcher
+   **********************************/
+  private onExpire(): void {
+    this.turnTimeoutId = null;
+    const currentPhase = this.getCurrentPhase();
+    if (currentPhase === Phase.START) {
+      this.everybodyRollDices();
+    } else {
+      const p = this.getPlayerByUsername(this.data.whosTurn);
+      if (!p) return;
+      this.logger.log(
+        `Game [${this.data.gameId}]: no actions within the elapsed time ` +
+          `(${this.settings.turnDurationSeconds} seconds), auto-play for ` +
+          `${p.username} during « ${this.getCurrentPhase()} »`,
+      );
+      switch (currentPhase) {
+        case Phase.PLACEMENT:
+          this.afkDuringPlacement(p);
+          this.setNextPlayer();
+          this.phaseCheckRequest();
+          break;
+        case Phase.RESOURCES:
+          if (p.firstDice === 0) this.diceRequest(p.username);
+          if (p.secondDice === 0) this.diceRequest(p.username);
+          this.skipRequest(p.username);
+          break;
+        case Phase.TRADE_BUILD:
+          this.skipRequest(p.username);
+          break;
+        default:
+          return;
+      }
+    }
+    this.isVictory();
+    this.notifyAllPlayers();
+  }
+
+  private elapsedMs(): number {
+    return Date.now() - this.turnStart;
+  }
+
+  public startWatch(): void {
+    this.turnStart = Date.now();
+    this.turnTimeoutId = setTimeout(() => {
+      try {
+        this.onExpire();
+      } catch (e) {
+        this.logger.error(
+          `Game [${this.data.gameId}]: turn timer failed`,
+          e instanceof Error ? e.stack : String(e),
+        );
+      }
+    }, this.settings.turnDurationSeconds * 1000);
+  }
+
+  public stopWatch(): void {
+    if (this.turnTimeoutId !== null) {
+      clearTimeout(this.turnTimeoutId);
+      this.turnTimeoutId = null;
+    }
+  }
+
+  public getTimeLeft(username: string): number {
+    if (this.getCurrentPhase() === Phase.START)
+      return this.settings.turnDurationSeconds;
+    if (username !== this.data.whosTurn) return 0;
+    const remaining =
+      this.settings.turnDurationSeconds * 1000 - this.elapsedMs();
+    return Math.max(0, Math.ceil(remaining / 1000));
+  }
+}
+/***********************************
+ * Pending Phase
+ **********************************/
+class PendingPhase extends State {
+  public dice() {
+    return;
+  }
+  public build() {
+    return;
+  }
+  public trade() {
+    return;
+  }
+  public skip() {
+    return;
+  }
+  public phaseCheck(): void {
+    return;
+  }
+}
+
+/***********************************
+ * Start Phase
+ **********************************/
+class StartPhase extends State {
+  public dice(username: string) {
+    const p = this.state.getPlayerByUsername(username);
+    if (!p) return;
+    p.currentRoll = this.state.rollDice(p);
+    if (this.state.hasRolledBothDices(p) && p.currentRoll.val !== null) {
+      this.state.setPersonalLog(
+        p,
+        `You ${funnyRollLog(p.firstDice + p.secondDice)}`,
+        NotifColor.GREEN,
+      );
+      this.state.getStartingRolls().set(username, p.firstDice + p.secondDice);
+      this.phaseCheck();
+    }
+  }
+  public computeTurnOrder() {
+    const entries = Array.from(this.state.getStartingRolls().entries());
+    entries.sort(([, a], [, b]) => b - a);
+    this.state.setTurnOrder(entries.map(([username]) => username));
+  }
+  public phaseCheck(): void {
+    if (this.state.isVictory()) return;
+    const count = this.state.getQuittingPlayersCount();
+    if (
+      this.state.getStartingRolls().size - count !==
+      this.state.getPlayers().size
+    )
+      return;
+    this.computeTurnOrder();
+    this.state.setupNextPhase(Phase.PLACEMENT);
+    this.state.transitionTo(new PlacementPhase());
+  }
+
+  public build(username: string) {
+    this.deny(Action.BUILD, Phase.START, username);
+  }
+  public trade(username: string) {
+    this.deny(Action.TRADE, Phase.START, username);
+  }
+  public skip(username: string) {
+    this.deny(Action.SKIP, Phase.START, username);
+  }
+}
+
+/***********************************
+ * Placement Phase
+ **********************************/
+class PlacementPhase extends State {
+  public build(username: string, payload: BuildPayload) {
+    const p = this.state.isPlayersTurn(username);
+    if (!p) return;
+    if (payload.kind === SETTLEMENT && p.firstSettlementPlaced) {
+      this.state.setPersonalLog(
+        p,
+        'You already built a settlement, build a road now ...',
+        NotifColor.RED,
+      );
+      return;
+    } else if (payload.kind === ROAD && !p.firstSettlementPlaced) {
+      this.state.setPersonalLog(
+        p,
+        'You must build a settlement first ...',
+        NotifColor.RED,
+      );
+      return;
+    }
+    const response = buildCheck(
+      payload,
+      p,
+      this.state.getBoard(),
+      this.state.getGraph(),
+      this.state.getBuildings(),
+      this.state.getSettings(),
+      true,
+    );
+    if (response.valid === false) {
+      this.state.setPersonalLog(p, `${response.message}`, NotifColor.RED);
+      return;
+    }
+    this.state.setPersonalLog(p, `${response.message}`, NotifColor.GREEN);
+    if (payload.kind == SETTLEMENT && p.firstSettlementPlaced == false) {
+      p.firstSettlementPlaced = true;
+      this.state.setPersonalLog(
+        p,
+        'You built your first settlement, pick a road now.',
+        NotifColor.GREEN,
+      );
+      return;
+    }
+    this.state.setNextPlayer();
+    this.state.setPersonalLog(
+      p,
+      'You finshied your placement, wait for the other players to play ...',
+      NotifColor.GREEN,
+    );
+    this.phaseCheck();
+  }
+  public phaseCheck(): void {
+    if (this.state.isVictory()) return;
+    const count = this.state.getQuittingPlayersCount();
+    if (this.state.getTurnCount() - count !== this.state.getPlayers().size)
+      return;
+    this.state.resourcesProduction(true);
+    this.state.setupNextPhase(Phase.RESOURCES);
+    this.state.transitionTo(new ResourcesPhase());
+  }
+  public dice(username: string) {
+    this.deny(Action.DICE, Phase.PLACEMENT, username);
+  }
+  public trade(username: string) {
+    this.deny(Action.TRADE, Phase.PLACEMENT, username);
+  }
+  public skip(username: string) {
+    this.deny(Action.SKIP, Phase.PLACEMENT, username);
+  }
+}
+
+/***********************************
+ * Resources Phase
+ **********************************/
+class ResourcesPhase extends State {
+  public dice(username: string) {
+    const p = this.state.isPlayersTurn(username);
+    if (!p) return;
+    p.currentRoll = this.state.rollDice(p);
+    if (this.state.hasRolledBothDices(p) && p.currentRoll) {
+      this.state.setDicesSum(p.firstDice + p.secondDice);
+      switch (this.state.getGameData().dicesSum) {
+        case ROBBER_ROLL:
+          this.state.robberRule(this.state.getSettings().robberThreshold);
+          break;
+        default:
+          this.state.resourcesProduction(false);
+          break;
+      }
+      this.phaseCheck();
+    }
+  }
+  public phaseCheck(): void {
+    if (this.state.isVictory()) return;
+    const p = this.state.getCurrentPlayer();
+    if (!p || !this.state.hasRolledBothDices(p)) return;
+    this.state.setupNextPhase(Phase.TRADE_BUILD, 'keep');
     this.state.transitionTo(new TradeAndBuildPhase());
   }
+  public build(username: string) {
+    this.deny(Action.BUILD, Phase.RESOURCES, username);
+  }
+  public trade(username: string) {
+    this.deny(Action.TRADE, Phase.RESOURCES, username);
+  }
+  public skip(username: string) {
+    this.deny(Action.SKIP, Phase.RESOURCES, username);
+  }
 }
 
+/***********************************
+ * Trade and Build Phase
+ **********************************/
 class TradeAndBuildPhase extends State {
-  public build(playerId: string, payload: BuildRequestPayload): GameResponse {
-    console.log(
-      `🤝🔨TradeAndBuildPhase:build: handles buildRequest from ${playerId}`,
-    );
-    if (!isBuildRequestPayload(payload)) {
-      console.log(`🤝🔨TradeAndBuildPhase:build: invalid payload !`);
-      return {
-        value: null,
-        message: '🤝🔨TradeAndBuildPhase:build: invalid payload !',
-        board: null,
-      };
-    }
-    const p = this.state.isPlayersTurn(playerId);
-    if (!p) {
-      return {
-        value: null,
-        message: "🤝🔨TradeAndBuildPhase:build: It's not your turn !",
-        board: null,
-      };
-    }
-    console.log(
-      `🤝🔨TradeAndBuildPhase:build: ${playerId} built something ...`,
-    );
-    this.state.setTurnCount(undefined);
-    this.state.setCurrentTurnIndex(undefined);
-    return {
-      value: null,
-      message: `🤝🔨TradeAndBuildPhase:build: not handled for the moment...`,
-      board: null,
-    };
+  private tradeCount: number = 0;
+  private buildCount: number = 0;
+
+  private resetTradeBuildCount() {
+    this.tradeCount = 0;
+    this.buildCount = 0;
   }
 
-  public dice(): GameResponse {
-    console.log('🤝🎲TradeAndBuildPhase:dice: handles diceRequest.');
-    return {
-      value: null,
-      message: `🤝🎲TradeAndBuildPhase:dice: action forbidden during this phase.`,
-      board: null,
-    };
+  private isTradeBuildLimit(p: Player): boolean {
+    if (
+      this.tradeCount !== this.state.getSettings().tradeLimit &&
+      this.buildCount !== this.state.getSettings().buildLimit
+    )
+      return false;
+    if (
+      this.tradeCount === this.state.getSettings().tradeLimit &&
+      this.buildCount !== this.state.getSettings().buildLimit
+    ) {
+      this.state.setPersonalLog(
+        p,
+        `You traded everything you could during this ${Phase.TRADE_BUILD}`,
+        NotifColor.PURPLE,
+      );
+      return false;
+    }
+    if (
+      this.tradeCount !== this.state.getSettings().tradeLimit &&
+      this.buildCount === this.state.getSettings().buildLimit
+    ) {
+      this.state.setPersonalLog(
+        p,
+        `You built everything you could during this ${Phase.TRADE_BUILD}`,
+        NotifColor.PURPLE,
+      );
+      return false;
+    }
+    this.state.setPersonalLog(
+      p,
+      `You built and traded everything you could during this ${Phase.TRADE_BUILD}`,
+      NotifColor.PURPLE,
+    );
+    this.resetTradeBuildCount();
+    return true;
   }
 
-  public phaseCheck(): void {
-    if (this.state.getTurnCount() !== this.state.getPlayers().size) {
-      //console.log(`🤝🔎TradeAndBuildPhase:phaseCheck: some player didn't't played yet. (turn count: ${this.state.getTurnCount()})`);
+  public build(username: string, payload: BuildPayload) {
+    const p = this.state.isPlayersTurn(username);
+    if (!p) return;
+    if (this.buildCount === this.state.getSettings().buildLimit) {
+      this.state.setPersonalLog(
+        p,
+        this.state.forbiddenActionLog(Action.BUILD_LIMIT, Phase.TRADE_BUILD),
+        NotifColor.RED,
+      );
       return;
     }
-    this.state.setTurnCount(0);
-    this.state.setCurrentTurnIndex(0);
-    console.log('🤝🔎TradeAndBuildPhase:phaseCheck: everybody is ready!');
-    this.state.transitionTo(new RessourcePhase());
+    const response = buildCheck(
+      payload,
+      p,
+      this.state.getBoard(),
+      this.state.getGraph(),
+      this.state.getBuildings(),
+      this.state.getSettings(),
+    );
+    if (response.valid === false) {
+      this.state.setPersonalLog(p, `${response.message}`, NotifColor.RED);
+      return;
+    }
+    this.state.setPersonalLog(p, `${response.message}`, NotifColor.GREEN);
+    this.buildCount++;
+    if (this.isTradeBuildLimit(p)) this.phaseCheck();
+  }
+
+  public trade(username: string, payload: TradePayload) {
+    const p = this.state.isPlayersTurn(username);
+    if (!p) return;
+    if (this.tradeCount === this.state.getSettings().tradeLimit) {
+      this.state.setPersonalLog(
+        p,
+        this.state.forbiddenActionLog(Action.TRADE_LIMIT, Phase.TRADE_BUILD),
+        NotifColor.RED,
+      );
+      return;
+    }
+    const response = tradeCheck(
+      payload,
+      p,
+      this.state.getGraph(),
+      this.state.getSettings(),
+    );
+    if (response.valid === false) {
+      this.state.setPersonalLog(p, `${response.message}`, NotifColor.RED);
+      return;
+    }
+    this.state.setPersonalLog(p, `${response.message}`, NotifColor.GREEN);
+    this.tradeCount++;
+    if (this.isTradeBuildLimit(p)) this.phaseCheck();
+  }
+  public skip(username: string) {
+    const p = this.state.isPlayersTurn(username);
+    if (!p) return;
+    this.state.setPersonalLog(p, `You ended your turn !`, NotifColor.GREEN);
+    this.phaseCheck();
+  }
+  public phaseCheck(): void {
+    if (this.state.isVictory()) return;
+    this.resetTradeBuildCount();
+    this.state.setupNextPhase(Phase.RESOURCES, 'advance');
+    this.state.transitionTo(new ResourcesPhase());
+  }
+  public dice(username: string) {
+    this.deny(Action.DICE, Phase.TRADE_BUILD, username);
   }
 }
 
-export { GameStateContext, StartingPhase, RessourcePhase, TradeAndBuildPhase };
+export { GameStateContext, PendingPhase, StartPhase };

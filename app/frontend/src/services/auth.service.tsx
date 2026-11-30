@@ -5,7 +5,7 @@ import type {
   LoginPost,
   RegisterResponse,
   LoginResponse,
-} from "@shared/types";
+} from "shared";
 
 export const registerUser = async (
   data: RegisterPost,
@@ -24,10 +24,18 @@ export const registerUser = async (
 
 export const loginUser = async (data: LoginPost): Promise<LoginResponse> => {
   try {
-    const res: AxiosResponse = await http.post<LoginResponse>(
-      "/auth/login",
-      data,
-    );
+    const res = await http.post<LoginResponse>("/auth/login", data);
+    return res.data;
+  } catch (error: any) {
+    const err_msg = error.response?.data?.message;
+    throw err_msg;
+  }
+};
+
+// to logout using the cookie for the google login OAuth
+export const logoutUser = async (): Promise<void> => {
+  try {
+    const res = await http.post("auth/logout");
     return res.data;
   } catch (error: any) {
     const err_msg = error.response?.data?.message;

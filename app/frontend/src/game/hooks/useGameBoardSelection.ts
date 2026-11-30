@@ -3,13 +3,17 @@ import type { GameBoardSelection } from "../types/gameboard.types";
 import type {
   TileData,
   SettlementData,
-  RoadData
-} from "../../../../shared/game/gameboard.types";
+  RoadData,
+  CoastData,
+  ReserveData,
+} from "shared";
 
 const resetSelection = (): GameBoardSelection => ({
   selectedTile: null,
   selectedSettlement: null,
   selectedRoad: null,
+  selectedCoast: null,
+  selectedReserve: null,
 });
 
 export const useGameBoardSelection = () => {
@@ -40,14 +44,33 @@ export const useGameBoardSelection = () => {
     [],
   );
 
-  const handleRoadClick = useCallback(
-    (road: RoadData | null) => {
+  const handleRoadClick = useCallback((road: RoadData | null) => {
     setSelected((prev) => {
       if (!road) return resetSelection();
       const isSameRoad = prev.selectedRoad?.id === road.id;
       return isSameRoad
         ? resetSelection()
         : { ...resetSelection(), selectedRoad: road };
+    });
+  }, []);
+
+  const handleCoastClick = useCallback((coast: CoastData | null) => {
+    setSelected((prev) => {
+      if (!coast) return resetSelection();
+      const isSameCoast = prev.selectedCoast?.id === coast.id;
+      return isSameCoast
+        ? resetSelection()
+        : { ...resetSelection(), selectedCoast: coast };
+    });
+  }, []);
+
+  const handleReserveClick = useCallback((reserve: ReserveData | null) => {
+    setSelected((prev) => {
+      if (!reserve) return resetSelection();
+      const isSameReserve = prev.selectedReserve?.id === reserve.id;
+      return isSameReserve
+        ? resetSelection()
+        : { ...resetSelection(), selectedReserve: reserve };
     });
   }, []);
 
@@ -60,6 +83,8 @@ export const useGameBoardSelection = () => {
     handleTileClick,
     handleRoadClick,
     handleSettlementClick,
+    handleCoastClick,
+    handleReserveClick,
     clearSelection,
   };
 };

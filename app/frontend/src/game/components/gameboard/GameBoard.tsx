@@ -1,22 +1,31 @@
 import { HexTile } from "./HexTile";
 import { Road } from "./Road";
 import { Settlement } from "./Settlement";
+import { Coast } from "./Coast";
+import { WaterLayer } from "./Water";
 import type { GameBoardProps } from "../../types/gameboard.types";
+import { ReserveIcon } from "./GameIcon";
 
 export const GameBoard: React.FC<GameBoardProps> = ({
   board,
   selected,
   handleTileClick,
   handleRoadClick,
+  handleCoastClick,
   handleSettlementClick,
+  handleReserveClick,
   isTileHovered,
   isRoadHovered,
   isSettlementHovered,
+  isCoastHovered,
+  isReserveHovered,
   handleTileHover,
   handleRoadHover,
   handleSettlementHover,
+  handleCoastHover,
+  handleReserveHover,
 }) => {
-  const { layout, roads, settlements, svgBounds } = board;
+  const { layout, roads, settlements, coasts, svgBounds } = board;
 
   return (
     <div
@@ -27,6 +36,24 @@ export const GameBoard: React.FC<GameBoardProps> = ({
         height={svgBounds.svgHeight}
         viewBox={`${svgBounds.offsetX} ${svgBounds.offsetY} ${svgBounds.svgWidth} ${svgBounds.svgHeight}`}
       >
+        <WaterLayer data={coasts} />
+        {coasts.map((coast) => (
+          <Coast
+            key={coast.id}
+            data={coast}
+            isSelected={selected.selectedCoast?.id === coast.id}
+            isHovered={isCoastHovered(coast)}
+            onHoverChange={(isHovered) => handleCoastHover(isHovered, coast)}
+            onClick={handleCoastClick}
+          />
+        ))}
+        <ReserveIcon
+          data={board.reserve}
+          isSelected={selected.selectedReserve?.id === board.reserve.id}
+          isHovered={isReserveHovered(board.reserve)}
+          onHoverChange={(h) => handleReserveHover(h, board.reserve)}
+          onClick={handleReserveClick}
+        />
         {layout.map((tile) => (
           <HexTile
             key={`tile-${tile.q}-${tile.r}`}

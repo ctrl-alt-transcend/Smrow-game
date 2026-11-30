@@ -7,102 +7,82 @@ import {
   useMemo,
   useRef,
   useState,
-} from 'react';
-import type { ButtonHTMLAttributes, CSSProperties } from 'react';
+} from "react";
+import type { ButtonHTMLAttributes, CSSProperties } from "react";
 
 /* ================================================================
- * Types publics
+ * Public types
  * ================================================================ */
 
-/** Les six faces possibles du dé. */
-//export type DiceValue = 1 | 2 | 3 | 4 | 5 | 6;
-export type DiceValue = 1 | 2 | 3 | 4 | 5 | 6 | number;
+/** The six possible faces of the die. */
+export type DiceValue = 1 | 2 | 3 | 4 | 5 | 6;
 
 /**
- * Positionnement du dé par rapport à son conteneur.
- * Les valeurs courantes sont proposées en autocomplétion, mais
- * n'importe quelle chaîne est acceptée (voir `placementStyle`).
+ * Positioning of the die relative to its container.
+ * Common values are offered in autocomplete, but
+ * any string is accepted (see `placementStyle`).
  */
 export type DicePlacement =
-  | 'top'
-  | 'bottom'
-  | 'left'
-  | 'right'
-  | 'top-left'
-  | 'top-right'
-  | 'bottom-left'
-  | 'bottom-right'
+  | "top"
+  | "bottom"
+  | "left"
+  | "right"
+  | "top-left"
+  | "top-right"
+  | "bottom-left"
+  | "bottom-right"
   // eslint-disable-next-line @typescript-eslint/ban-types
   | (string & {});
 
-/** Ce que le parent peut piloter via une ref. */
+/** What the parent can control via a ref. */
 interface Dice3DHandle {
-  /** Lance le dé. `forcedValue` court-circuite l'aléatoire. */
+  /** Rolls the die. `forcedValue` bypasses the randomness. */
   rollDice: (forcedValue?: DiceValue) => void;
 }
 
 /**
- * Props du composant.
+ * Component props.
  *
- * On hérite de `ButtonHTMLAttributes` pour accepter tout attribut DOM
- * valide sur le `<button>` (id, aria-*, data-*, title…), en retirant
- * ceux qu'on redéfinit avec un sens différent.
+ * We extend `ButtonHTMLAttributes` to accept any valid DOM
+ * attribute on the `<button>` (id, aria-*, data-*, title…), while removing
+ * the ones we redefine with a different meaning.
  */
-interface Dice3DProps
-  extends ButtonHTMLAttributes<HTMLButtonElement> {
-  /** Durée de l'animation de lancer, en ms. @default 1000 */
+interface Dice3DProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  /** Duration of the roll animation, in ms. @default 1000 */
   rollingTime?: number;
-  /** Appelé quand le dé se stabilise, avec la face obtenue. */
+  /** Called when the die settles, with the resulting face. */
   onRoll?: (value: DiceValue) => void;
-  /** Face affichée au premier rendu (mode non contrôlé). @default 6 */
+  /** Face shown on first render (uncontrolled mode). @default 6 */
   defaultValue?: DiceValue;
-  /** Arête du cube en pixels. @default 250 */
+  /** Cube edge length in pixels. @default 250 */
   size?: number;
-  /** Couleur de fond des faces (ignorée si une image est fournie). */
+  /** Background color of the faces (ignored if an image is provided). */
   faceBg?: string;
-  /** Images des faces, dans l'ordre 1→6. Une entrée vide = face par défaut. */
+  /** Images of the faces, in order 1→6. An empty entry = default face. */
   faces?: string[];
   disabled?: boolean;
-  /** Force la face obtenue au prochain lancer (triche / tests). */
-  cheatValue?: DiceValue;  // Valeur fournie par le parent pour forcer l'animation
-  /** Ancrage du dé, ex. `"top-left"`. */
+  /** Forces the resulting face on the next roll (cheating / tests). */
+  cheatValue?: DiceValue; // Value provided by the parent to force the animation
+  /** Anchor of the die, e.g. `"top-left"`. */
   placement?: DicePlacement;
-  /** URL d'un son joué pendant le lancer. */
+  /** URL of a sound played during the roll. */
   sound?: string;
-  /** Touches déclenchant le lancer, plus `"click"`. @default ['click'] */
+  /** Keys triggering the roll, in addition to `"click"`. @default ['click'] */
   triggers?: string[];
   className?: string;
   style?: CSSProperties;
   /**
-   * Face affichée en mode contrôlé. Fournir cette prop bascule le
-   * composant en contrôlé : il n'avancera plus tout seul.
+   * Face displayed in controlled mode. Providing this prop switches the
+   * component to controlled: it will no longer advance on its own.
    */
   value?: DiceValue;
-  /** Appelé à chaque stabilisation — sert à synchroniser `value`. */
+  /** Called on every settle — used to sync `value`. */
   onValueChange?: (value: DiceValue) => void;
 }
 
-//export interface Dice3DProps
-//  extends Omit<
-//    ButtonHTMLAttributes<HTMLButtonElement>,
-//    'defaultValue' | 'value' | 'children'
-//  > {
-//  rollingTime?: number;
-//  onRoll?: (value: DiceValue) => void;
-
-//  size?: number;
-//  faceBg?: string;
-//  faces?: string[];
-//  cheatValue?: DiceValue;
-//  placement?: DicePlacement;
-//  sound?: string;
-//  triggers?: string[];
-
-//}
-
 /* ================================================================
- * CSS — injecté une seule fois pour toute l'application.
- * Idéalement, déplace-le dans un vrai fichier .css importé ici.
+ * CSS — injected only once for the whole application.
+ * Ideally, move it into a real .css file imported here.
  * ================================================================ */
 
 const DICE_CSS = `
@@ -165,7 +145,7 @@ const DICE_CSS = `
 ._space3d.three ._3dbox { transform: rotateX(0deg)   rotateY(180deg) rotateZ(0deg); }
 ._space3d.four  ._3dbox { transform: rotateX(-90deg) rotateY(90deg)  rotateZ(90deg); }
 ._space3d.five  ._3dbox { transform: rotateX(90deg)  rotateY(-90deg) rotateZ(90deg); }
-/* Pas de règle ".six" : la transform par défaut de ._3dbox EST la face 6. */
+/* No ".six" rule: the default ._3dbox transform IS face 6. */
 ._space3d.rolling ._3dbox {
   transform-style: preserve-3d;
   animation: spin 2s infinite linear;
@@ -184,25 +164,25 @@ const DICE_CSS = `
 let cssInjected = false;
 
 function injectDiceCSS(): void {
-  if (cssInjected || typeof document === 'undefined') return;
-  const tag = document.createElement('style');
-  tag.setAttribute('type', 'text/css');
+  if (cssInjected || typeof document === "undefined") return;
+  const tag = document.createElement("style");
+  tag.setAttribute("type", "text/css");
   tag.textContent = DICE_CSS;
   document.head.appendChild(tag);
   cssInjected = true;
 }
 
 /* ================================================================
- * Tables statiques — au niveau module, références stables à vie.
+ * Static tables — at module level, references stable for life.
  * ================================================================ */
 
 const VALUE_TO_CLASS: Record<DiceValue, string> = {
-  1: 'one',
-  2: 'two',
-  3: 'three',
-  4: 'four',
-  5: 'five',
-  6: 'six',
+  1: "one",
+  2: "two",
+  3: "three",
+  4: "four",
+  5: "five",
+  6: "six",
 };
 
 const FACE_TRANSFORM: Record<DiceValue, (half: number) => CSSProperties> = {
@@ -210,19 +190,19 @@ const FACE_TRANSFORM: Record<DiceValue, (half: number) => CSSProperties> = {
   2: (half) => ({ transform: `translate3d(0, 0, ${half}px)` }),
   3: (half) => ({ transform: `rotateY(180deg) translate3d(0, 0, ${half}px)` }),
   4: (half) => ({
-    left: '50%',
+    left: "50%",
     marginLeft: `-${half}px`,
     transform: `rotateY(-90deg) translate3d(0, 0, ${half}px)`,
   }),
   5: (half) => ({
-    left: '50%',
+    left: "50%",
     marginLeft: `-${half}px`,
     transform: `rotateY(90deg) translate3d(0, 0, ${half}px)`,
   }),
   6: (half) => ({ transform: `rotateX(90deg) translate3d(0, 0, ${half}px)` }),
 };
 
-/** Cellules allumées sur la grille 5×5, par face. */
+/** Cells lit up on the 5×5 grid, per face. */
 const PIPS: Record<DiceValue, readonly number[]> = {
   1: [12],
   2: [11, 13],
@@ -233,31 +213,27 @@ const PIPS: Record<DiceValue, readonly number[]> = {
 };
 
 const FACE_CLASSNAMES: readonly string[] = [
-  '_3dface _3dface--one',
-  '_3dface _3dface--two',
-  '_3dface _3dface--three',
-  '_3dface _3dface--four',
-  '_3dface _3dface--five',
-  '_3dface _3dface--six',
+  "_3dface _3dface--one",
+  "_3dface _3dface--two",
+  "_3dface _3dface--three",
+  "_3dface _3dface--four",
+  "_3dface _3dface--five",
+  "_3dface _3dface--six",
 ];
 
 const GRID_CELLS: readonly number[] = Array.from({ length: 25 }, (_, i) => i);
 
-// useless??
-//const DICE_VALUES: readonly DiceValue[] = [1, 2, 3, 4, 5, 6];
-//function isDiceValue(input: number): input is DiceValue {
-//  return (DICE_VALUES as readonly number[]).includes(input);
-//}
-
 /* ================================================================
- * Face par défaut (les points). Mémoïsée.
+ * Default face (the pips). Memoized.
  * ================================================================ */
 
 interface DefaultFaceProps {
   faceNumber: DiceValue;
 }
 
-const DefaultFace = memo(function DefaultFace({ faceNumber }: DefaultFaceProps) {
+const DefaultFace = memo(function DefaultFace({
+  faceNumber,
+}: DefaultFaceProps) {
   const activePips = PIPS[faceNumber];
 
   return (
@@ -270,11 +246,8 @@ const DefaultFace = memo(function DefaultFace({ faceNumber }: DefaultFaceProps) 
 });
 
 /* ================================================================
- * Composant principal
+ * Main component
  * ================================================================ */
-
-
-
 const Dice3D = forwardRef<Dice3DHandle, Dice3DProps>((props, ref) => {
   const {
     rollingTime = 1000,
@@ -288,7 +261,7 @@ const Dice3D = forwardRef<Dice3DHandle, Dice3DProps>((props, ref) => {
     cheatValue,
     placement,
     sound,
-    triggers = ['click'],
+    triggers = ["click"],
     className,
     style,
     ...rest
@@ -297,8 +270,10 @@ const Dice3D = forwardRef<Dice3DHandle, Dice3DProps>((props, ref) => {
   const [value, setValue] = useState<DiceValue>(defaultValue);
   const [rolling, setRolling] = useState(false);
   const isControlled = value !== undefined;
-const [internalValue, /*setInternalValue*/] = useState<DiceValue>(defaultValue);
-const displayedValue: DiceValue = isControlled && value !== undefined ? value : internalValue;
+  const [internalValue /*setInternalValue*/] =
+    useState<DiceValue>(defaultValue);
+  const displayedValue: DiceValue =
+    isControlled && value !== undefined ? value : internalValue;
 
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -315,169 +290,166 @@ const displayedValue: DiceValue = isControlled && value !== undefined ? value : 
 
   useEffect(
     () => () => {
-      if (timeoutRef.current !== null)
-        clearTimeout(timeoutRef.current);
+      if (timeoutRef.current !== null) clearTimeout(timeoutRef.current);
       audioRef.current?.pause();
       audioRef.current = null;
     },
-    []
+    [],
   );
 
-const animateCheat = useCallback(
-  (forcedValue: DiceValue) => {
-    if (timeoutRef.current !== null) clearTimeout(timeoutRef.current);
+  const animateCheat = useCallback(
+    (forcedValue: DiceValue) => {
+      if (timeoutRef.current !== null) clearTimeout(timeoutRef.current);
 
-    if (sound) {
-      audioRef.current = new Audio(sound);
-      void audioRef.current.play().catch(() => undefined);
-    }
-
-    setRolling(true);
-
-    timeoutRef.current = setTimeout(() => {
-      setRolling(false);
-      setValue(forcedValue);
-
-      if (onRollRef.current) {
-        onRollRef.current(forcedValue);
+      if (sound) {
+        audioRef.current = new Audio(sound);
+        void audioRef.current.play().catch(() => undefined);
       }
 
-      audioRef.current?.pause();
-      audioRef.current = null;
-    }, rollingTime);
-  },
-  [rollingTime, sound]
-);
+      setRolling(true);
 
-  // Si cheatValue change, on déclenche automatiquement l'animation
+      timeoutRef.current = setTimeout(() => {
+        setRolling(false);
+        setValue(forcedValue);
+
+        if (onRollRef.current) {
+          onRollRef.current(forcedValue);
+        }
+
+        audioRef.current?.pause();
+        audioRef.current = null;
+      }, rollingTime);
+    },
+    [rollingTime, sound],
+  );
+
+  // If cheatValue changes, the animation is triggered automatically
   useEffect(() => {
     if (cheatValue !== undefined && !rolling && !disabled) {
       animateCheat(cheatValue); //WARN: Hook error here
     }
   }, [cheatValue, rolling, disabled, animateCheat]);
 
-
   const rollDice = useCallback(
     (forcedValue?: DiceValue) => {
       if (forcedValue !== undefined) {
         animateCheat(forcedValue);
       } else {
-        // Lancer aléatoire local (fallback)
+        // Local random roll (fallback)
         const random = (Math.floor(Math.random() * 6) + 1) as DiceValue;
         animateCheat(random);
       }
     },
-    [animateCheat]
+    [animateCheat],
   );
 
   useImperativeHandle(ref, () => ({ rollDice }), [rollDice]);
 
-    /* --- Triggers : clé primitive pour éviter les réabonnements --- */
-    const triggersKey = Array.isArray(triggers) ? triggers.join('|') : '';
+  /* --- Triggers: primitive key to avoid re-subscriptions --- */
+  const triggersKey = Array.isArray(triggers) ? triggers.join("|") : "";
 
-    const triggersList = useMemo<string[]>(
-      () => (Array.isArray(triggers) ? triggers : []),
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-      [triggersKey]
-    );
+  const triggersList = useMemo<string[]>(
+    () => (Array.isArray(triggers) ? triggers : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [triggersKey],
+  );
 
-    useEffect(() => {
-      if (typeof window === 'undefined' || triggersList.length === 0) {
-        return undefined;
-      }
+  useEffect(() => {
+    if (typeof window === "undefined" || triggersList.length === 0) {
+      return undefined;
+    }
 
-      const handleKeyPress = (event: KeyboardEvent): void => {
-        if (triggersList.includes(event.key)) rollDice();
-      };
+    const handleKeyPress = (event: KeyboardEvent): void => {
+      if (triggersList.includes(event.key)) rollDice();
+    };
 
-      window.addEventListener('keypress', handleKeyPress);
-      return () => window.removeEventListener('keypress', handleKeyPress);
-    }, [triggersList, rollDice]);
+    window.addEventListener("keypress", handleKeyPress);
+    return () => window.removeEventListener("keypress", handleKeyPress);
+  }, [triggersList, rollDice]);
 
-    /* --- Faces : clé primitive, immunise contre les nouvelles
-           identités de tableau passées par le parent. --- */
-    const facesKey = Array.isArray(faces) ? faces.join('|') : '';
+  /* --- Faces: primitive key, immunizes against new
+           array identities passed by the parent. --- */
+  const facesKey = Array.isArray(faces) ? faces.join("|") : "";
 
-    const facesList = useMemo<string[]>(
-      () => (Array.isArray(faces) ? faces : []),
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-      [facesKey]
-    );
+  const facesList = useMemo<string[]>(
+    () => (Array.isArray(faces) ? faces : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [facesKey],
+  );
 
-    const faceElements = useMemo(() => {
-      const half = size / 2;
+  const faceElements = useMemo(() => {
+    const half = size / 2;
 
-      return FACE_CLASSNAMES.map((faceClassName, index) => {
-        const imageUrl = facesList[index];
-        const faceNumber = (index + 1) as DiceValue;
+    return FACE_CLASSNAMES.map((faceClassName, index) => {
+      const imageUrl = facesList[index];
+      const faceNumber = (index + 1) as DiceValue;
 
-        return (
-          <div
-            key={faceClassName}
-            className={faceClassName}
-            style={{
-              ...FACE_TRANSFORM[faceNumber](half),
-              width: `${size}px`,
-              height: `${size}px`,
-              ...(faceBg ? { backgroundColor: faceBg } : {}),
-              ...(imageUrl ? { backgroundImage: `url(${imageUrl})` } : {}),
-            }}
-          >
-            {imageUrl ? null : <DefaultFace faceNumber={faceNumber} />}
-          </div>
-        );
-      });
-    }, [size, faceBg, facesList]);
+      return (
+        <div
+          key={faceClassName}
+          className={faceClassName}
+          style={{
+            ...FACE_TRANSFORM[faceNumber](half),
+            width: `${size}px`,
+            height: `${size}px`,
+            ...(faceBg ? { backgroundColor: faceBg } : {}),
+            ...(imageUrl ? { backgroundImage: `url(${imageUrl})` } : {}),
+          }}
+        >
+          {imageUrl ? null : <DefaultFace faceNumber={faceNumber} />}
+        </div>
+      );
+    });
+  }, [size, faceBg, facesList]);
 
-    /* --- Styles dérivés --- */
-    const placementStyle = useMemo<CSSProperties>(() => {
-      if (!placement) return {};
+  /* --- Derived styles --- */
+  const placementStyle = useMemo<CSSProperties>(() => {
+    if (!placement) return {};
 
-      const result: Record<string, string | number> = {};
-      for (const token of placement.split('-')) {
-        result[token] = token === 'left' || token === 'right' ? 0 : `-${size}px`;
-      }
-      return result as CSSProperties;
-    }, [placement, size]);
+    const result: Record<string, string | number> = {};
+    for (const token of placement.split("-")) {
+      result[token] = token === "left" || token === "right" ? 0 : `-${size}px`;
+    }
+    return result as CSSProperties;
+  }, [placement, size]);
 
-    const buttonStyle = useMemo<CSSProperties>(
-      () => ({
-        ...placementStyle,
-        ...style,
-        width: `${size}px`,
-        height: `${size}px`,
-        filter: disabled ? 'grayscale(100%)' : 'unset',
-      }),
-      [placementStyle, style, size, disabled]
-    );
+  const buttonStyle = useMemo<CSSProperties>(
+    () => ({
+      ...placementStyle,
+      ...style,
+      width: `${size}px`,
+      height: `${size}px`,
+      filter: disabled ? "grayscale(100%)" : "unset",
+    }),
+    [placementStyle, style, size, disabled],
+  );
 
-    const isClickTrigger = triggersList.includes('click');
+  const isClickTrigger = triggersList.includes("click");
 
-    const rootClassName = [
-      '_space3d',
-       VALUE_TO_CLASS[displayedValue] ?? VALUE_TO_CLASS[6],
-      rolling ? 'rolling' : '',
-      className ?? '',
-    ]
-      .filter(Boolean)
-      .join(' ');
+  const rootClassName = [
+    "_space3d",
+    VALUE_TO_CLASS[displayedValue] ?? VALUE_TO_CLASS[6],
+    rolling ? "rolling" : "",
+    className ?? "",
+  ]
+    .filter(Boolean)
+    .join(" ");
 
-    return (
-      <button
-        type="button"
-        {...rest}
-        disabled={disabled || rolling}
-        onClick={(event) => {
-          onClick?.(event);
-          if (isClickTrigger) rollDice();
-        }}
-        style={buttonStyle}
-        className={rootClassName}
-      >
-        <div className="_3dbox">{faceElements}</div>
-      </button>
-    );
-  }
-);
+  return (
+    <button
+      type="button"
+      {...rest}
+      disabled={disabled || rolling}
+      onClick={(event) => {
+        onClick?.(event);
+        if (isClickTrigger) rollDice();
+      }}
+      style={buttonStyle}
+      className={rootClassName}
+    >
+      <div className="_3dbox">{faceElements}</div>
+    </button>
+  );
+});
 
 export { Dice3D, type Dice3DHandle };

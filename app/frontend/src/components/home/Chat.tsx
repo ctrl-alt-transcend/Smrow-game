@@ -1,56 +1,152 @@
-import { useState } from "react";
-import { useAuth } from "../../hooks/useAuth";
+import { useEffect, useRef, useState } from "react";
+import { socialSocket as socket } from "../../sockets/socialSocket";
+import { http } from "../../services/http";
 import {
   Title,
-  Paper,
-  ScrollArea,
+  Text,
+  Box,
+  Divider,
+  Card,
   Stack,
+  BackgroundImage,
   Group,
   TextInput,
   Button,
 } from "@mantine/core";
-import { messages as initialMessages } from "../../mocks/chat.mock";
 import MessageItem from "./MessageItem";
+import type { ChatMessage } from "shared";
+import { useAuth } from "../../hooks/useAuth";
 
 export default function Chat() {
-  const { user } = useAuth();
   const [draft, setDraft] = useState("");
-  const [messages, setMessages] = useState(initialMessages);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const user = useAuth();
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const onMessage = (message: ChatMessage) => {
+      setMessages((prevMessages) => {
+        return prevMessages.concat(message);
+      });
+    };
+
+    const loadOldMessages = async () => {
+      try {
+        const response = await http.get<ChatMessage[]>("/chat");
+        if (cancelled) return;
+
+        const history = response.data;
+        setMessages(history);
+        setLoaded(true);
+      } catch (error) {
+        console.error("Failed to fetch chat history with error - ", error);
+      }
+    };
+
+    const onConnect = () => {
+      socket.emit("chat:join");
+      loadOldMessages();
+    };
+
+    socket.on("chat:message", onMessage);
+    socket.on("connect", onConnect);
+    if (socket.connected) onConnect();
+
+    return () => {
+      cancelled = true;
+      socket.off("connect", onConnect);
+      socket.off("chat:message", onMessage);
+      socket.emit("chat:leave");
+    };
+  }, []);
+
+  useEffect(() => {
+    const viewport = viewportRef.current;
+    if (!viewport) return;
+    viewport.scrollTo({ top: viewport.scrollHeight, behavior: "smooth" });
+  }, [messages, loaded]);
+
+  if (!loaded) {
+    return (
+      <Card withBorder p="md" h="100%">
+        <Card.Section withBorder p="sm">
+          <Title order={3} ta="center">
+            Toxic chat
+          </Title>
+        </Card.Section>
+        <Text ta="center" py="md">
+          loading chat...
+        </Text>
+      </Card>
+    );
+  }
 
   function handleSend() {
     if (draft.trim() === "") return;
 
-    const newMessage = {
-      id: Date.now().toString(),
-      author: user?.name,
-      content: draft,
-    };
-
-    setMessages([...messages, newMessage]);
+    socket.emit("chat:send", { draft });
     setDraft("");
   }
 
   return (
-    <Paper withBorder p="md" h="100%">
-      <Title order={3} ta="center" mb="md">
-        Toxic chat
-      </Title>
-      <ScrollArea h={480}>
-        <Stack gap="xs" align="flex-start">
-          {messages.map((message) => (
-            <MessageItem key={message.id} message={message} />
-          ))}
-        </Stack>
-      </ScrollArea>
-      <Group gap="xs" mt="md">
-        <TextInput
-          flex={1}
-          placeholder="Say something toxic..."
-          value={draft}
-          onChange={(event) => setDraft(event.currentTarget.value)}
-        />
-        <Button onClick={handleSend}>send</Button>
-      </Group>
-    </Paper>
+    <Card withBorder p="md" h="100%" radius="md">
+      <Card.Section withBorder p="sm">
+        <Title order={3} ta="center">
+          Toxic chat
+        </Title>
+      </Card.Section>
+
+      <Card.Section>
+        <Divider color="black" />
+      </Card.Section>
+
+      <Card.Section>
+        <BackgroundImage src="/assets/bg-whatsapp.webp">
+          <Box
+            h={480}
+            p="sm"
+            style={{ overflowY: "auto", overflowX: "hidden" }}
+            ref={viewportRef}
+          >
+            <Stack gap="xs">
+              {messages.map((message) => (
+                <MessageItem
+                  key={message.id}
+                  content={message.content}
+                  author={message.username}
+                  isOwn={message.username === user?.user?.username}
+                />
+              ))}
+            </Stack>
+          </Box>
+        </BackgroundImage>
+      </Card.Section>
+
+      <Card.Section>
+        <Divider color="black" />
+      </Card.Section>
+
+      <Card.Section withBorder p="sm">
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            handleSend();
+          }}
+        >
+          <Group gap="xs">
+            <TextInput
+              flex={1}
+              placeholder="Say something toxic..."
+              value={draft}
+              onChange={(event) => setDraft(event.currentTarget.value)}
+            />
+            <Button onClick={handleSend}>send</Button>
+          </Group>
+        </form>
+      </Card.Section>
+    </Card>
   );
 }

@@ -12,24 +12,27 @@ datasource db {
 }
 
 model User {
-	id			String @default(cuid()) @id
-	username	String @unique
-	name		String
-	email		String @unique
-	createdAt	DateTime @default(now())
-	updatedAt	DateTime @updatedAt
+	id				String @default(cuid()) @id
+	username	    String @unique
+	name			String
+	email			String @unique
+	createdAt	    DateTime @default(now())
+	updatedAt	    DateTime @updatedAt
 
-		// relations
-	profile			Profile?
-	localAuth		UserAuth?
-	accounts		Account[]
-	gamesHistory	GamesPlayer[]
+	// relations
+	profile					Profile?
+	localAuth				UserAuth?
+	accounts				Account[]
+	gamesHistory			GamesPlayer[]
+  chat          			Chat[]
+  sentFriendRequests		FriendRequest[] @relation("SentFriendRequests")
+  receivedFriendRequests	FriendRequest[] @relation("ReceivedFriendRequests")
 }
 
 model Profile {
 	id			String @default(cuid()) @id
-	bio			String?
-	avatarURL	String?
+	bio			String? @default("Empty bio")
+	avatarURL	String? @default("/avatars/default.jpg")
 	user User	@relation(fields: [userId], references: [id], onDelete: Cascade)
 	userId		String @unique
 	createdAt	DateTime @default(now())
@@ -48,16 +51,6 @@ model Account {
 	userId				String
 	provider			String
 	providerAccountId	String
-
-		// optional fields
-	refresh_token		String?
-	access_token		String?
-	expires_at			Int?
-	token_type			String?
-	scope				String?
-	id_token			String?
-	session_state		String?
-
 	createdAt			DateTime @default(now())
 	updatedAt			DateTime @updatedAt
 
@@ -70,9 +63,10 @@ model Account {
 model Games {
 	id			String @default(cuid()) @id
 	totalTurns	Int
-	duration	Int?
 	playedAt	DateTime @default(now())
 	players		GamesPlayer[]
+
+	@@index([playedAt])
 }
 
 model GamesPlayer {
@@ -93,6 +87,36 @@ model GamesPlayer {
 	games				Games @relation(fields: [gameId], references: [id], onDelete: Cascade)
 
 	@@id([gameId, userId])
+	@@index([userId])
 
 	@@unique([gameId, turnOrder])
+}
+
+model Chat {
+  id        Int   @default(autoincrement()) @id
+  content   String
+  writedAt  DateTime @default(now())
+
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model FriendRequest {
+	id			String				@default(cuid()) @id
+	sender_id	String
+	receiver_id String
+	status		FriendRequestStatus	@default(PENDING)
+	createdAt	DateTime			@default(now())
+
+	sender		User				@relation("SentFriendRequests", fields: [sender_id], references: [id], onDelete: Cascade)
+	receiver	User				@relation("ReceivedFriendRequests", fields: [receiver_id], references: [id], onDelete: Cascade)
+
+	@@unique([sender_id, receiver_id])
+	@@index([receiver_id])
+}
+
+enum	FriendRequestStatus {
+	PENDING
+	ACCEPTED
+	DECLINED
 }

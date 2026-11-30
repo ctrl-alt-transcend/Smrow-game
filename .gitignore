@@ -1,6 +1,8 @@
 # Created by https://www.toptal.com/developers/gitignore/api/linux,macos,visualstudiocode,reactnative,react
 # Edit at https://www.toptal.com/developers/gitignore?templates=linux,macos,visualstudiocode,reactnative,react
 
+uploads
+
 ### Linux ###
 *~
 
@@ -472,3 +474,11 @@ report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
 *skills*
 *.md
 !README.md
+app/ssl/
+
+
+### Pics ###
+*.jpg
+*.jpeg
+*.png
+*.gif

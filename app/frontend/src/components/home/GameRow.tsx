@@ -1,27 +1,73 @@
-import type { Game } from "../../mocks/games.mock";
-import { Table, Button } from "@mantine/core";
+import { Table, Button, Modal } from "@mantine/core";
+import { useDisclosure, useMediaQuery } from "@mantine/hooks";
+import type { GameList } from "shared";
+import SpectateGameBoard from "./SpectateGameBoard";
+import { useJoinLobby } from "../../game/utils/game.utils.tsx";
 
+const maxPlayers = 4;
 type GameRowProps = {
-  game: Game;
+  game: GameList;
 };
 
 export default function GameRow({ game }: GameRowProps) {
-  const isFull = game.players.length >= game.maxPlayers;
-  const isPlaying = game.status === "playing";
-  const variant = isPlaying ? "default" : "filled";
+  const [spectateOpened, { open: openSpectate, close: closeSpectate }] =
+    useDisclosure(false);
+
+  const joinLobby = useJoinLobby();
+  const isMobile = useMediaQuery("(max-width: 48em)");
+  const isFull = game.playerCount >= maxPlayers;
+  const gameStart = game.state !== "Pending Player";
+  const variant = gameStart ? "default" : "filled";
+
+  function spectateGame() {
+    openSpectate();
+  }
 
   return (
-    <Table.Tr>
-      <Table.Td>{game.id}</Table.Td>
-      <Table.Td>
-        {game.players.length}/{game.maxPlayers}
-      </Table.Td>
-      <Table.Td>{game.status}</Table.Td>
-      <Table.Td>
-        <Button disabled={!isPlaying && isFull} variant={variant} miw={100}>
-          {isPlaying ? "Spectate" : "Join"}
-        </Button>
-      </Table.Td>
-    </Table.Tr>
+    <>
+      <Table.Tr>
+        <Table.Td>{game.gameId.substring(0, 5)}</Table.Td>
+        <Table.Td>
+          {game.playerCount}/{maxPlayers}
+        </Table.Td>
+        <Table.Td>
+          {gameStart ? "Game Started" : "Waiting for players"}
+        </Table.Td>
+        <Table.Td>
+          {gameStart ? (
+            <Button variant={variant} miw={100} onClick={spectateGame}>
+              Spectate
+            </Button>
+          ) : (
+            <Button
+              onClick={() => joinLobby(game.gameId)}
+              disabled={isFull}
+              variant={variant}
+              miw={100}
+            >
+              Join
+            </Button>
+          )}
+        </Table.Td>
+      </Table.Tr>
+
+      <Modal
+        opened={spectateOpened}
+        c="black"
+        onClose={closeSpectate}
+        title={`Spectating game #${game.gameId.substring(0, 5)}`}
+        size="xl"
+        fullScreen={isMobile}
+
+        styles={{
+          title: {
+            color: "var(--mantine-color-black-1)",
+            fontWeight: 700,
+          },
+        }}
+      >
+        <SpectateGameBoard gameId={game.gameId} />
+      </Modal>
+    </>
   );
 }

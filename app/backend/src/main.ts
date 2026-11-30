@@ -1,27 +1,34 @@
+import { Logger, filterLogLevels } from '@nestjs/common';
 import { HttpAdapterHost, NestFactory } from '@nestjs/core';
-import { IoAdapter } from '@nestjs/platform-socket.io';
-import { ValidationPipe } from '@nestjs/common';
 import { AppModule } from './app.module';
 import { PrismaClientExceptionFilter } from './prisma-client-exception/prisma-client-exception.filter';
+import cookieParser from 'cookie-parser';
+import { join } from 'path';
+import { NestExpressApplication } from '@nestjs/platform-express';
 
 /** @brief: Defines the application gateway. This is where the Nest instance starts up
  */
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
-  app.enableCors();
-  app.useWebSocketAdapter(new IoAdapter(app));
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    logger: filterLogLevels(process.env.LOG_LEVEL ?? '>=warn'),
+  });
 
-  /** @brief: A Pipe operates on a handler’s arguments (route parameters, body, query).
-   *           Its role is to validate or transform data before it reaches a controller.
-   */
-  app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true,
-      forbidNonWhitelisted: true,
-      transform: true,
-    }),
-  );
+  if (process.env.NODE_ENV === 'development') {
+    const { DevIoAdapter } = await import('./ws/dev-io.adapter.js');
+    app.useWebSocketAdapter(new DevIoAdapter(app));
+  }
 
+  app.useStaticAssets(join(process.cwd(), 'uploads', 'avatars'), {
+    prefix: '/uploads/avatars',
+    index: false,
+    dotfiles: 'deny',
+  });
+  app.useStaticAssets(join(process.cwd(), 'public'));
+  app.use(cookieParser());
+  app.enableCors({
+    origin: '*',
+    credentials: true,
+  });
   const { httpAdapter } = app.get(HttpAdapterHost);
 
   /** @brief: includes the global exception filter for the Prisma Exception events.
@@ -30,4 +37,4 @@ async function bootstrap() {
 
   await app.listen(process.env.PORT ?? 3000);
 }
-bootstrap().catch((err) => console.error(err));
+bootstrap().catch((err) => Logger.fatal(err, 'Bootstrap'));

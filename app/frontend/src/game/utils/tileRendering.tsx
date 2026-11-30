@@ -5,11 +5,11 @@ import {
   FACTION_COLORS,
   SELECTED_COLOR,
   HOVER_COLOR,
-  DEFAULT_COLOR
-} from "../../../../shared/game/gameboard.types";
+  DEFAULT_COLOR,
+} from "shared";
 
 /** @description render tile color based on state, land type or faction */
-export const getTileFillColor = (
+export const getFillColor = (
   landType: LandType | null,
   faction: Faction | null,
   isSelected: boolean,

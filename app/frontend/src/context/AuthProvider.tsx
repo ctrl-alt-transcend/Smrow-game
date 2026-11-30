@@ -1,33 +1,35 @@
 import { useState, useEffect, useCallback } from "react";
 import { AuthContext } from "./AuthContext";
 import { getCurrentUser } from "../services/user.service";
-import { registerUser, loginUser } from "../services/auth.service";
+import { registerUser, loginUser, logoutUser } from "../services/auth.service";
 import { authEvents } from "./AuthEvents";
-import type { LoginPost, RegisterPost, UserPublic } from "@shared/types";
+import type { LoginPost, RegisterPost, UserProfile } from "shared";
+import { isAxiosError } from "axios";
 
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
-  const [user, setUser] = useState<UserPublic | null>(null);
+  const [user, setUser] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [authMessage, setAuthMessage] = useState<string | null>(null);
 
   useEffect(() => {
     const bootstrap = async () => {
-      const token = localStorage.getItem("access_token");
-      if (!token) {
-        setLoading(false);
-        return;
-      }
+      // As we use cookies, we cannot check for localStorage to verify a user, this check becomes useless, we will check with the back constantly
+
+      //  const token = localStorage.getItem("access_token");
+      //  if (!token) {
+      //    setLoading(false);
+      //    return;
+      //  }
+
       try {
         const profile = await getCurrentUser();
         setUser(profile);
       } catch (error) {
-		if (error === 401) {
-			localStorage.removeItem("access_token");
-			setAuthMessage("Your session has expired.");
-		}
-		else {
-			console.error("Could not restore session:", error);
-		}
+        if (isAxiosError(error) && error.response?.status === 401) {
+          setAuthMessage("Your session has expired.");
+        } else {
+          console.error("Could not restore session:", error);
+        }
       } finally {
         setLoading(false);
       }
@@ -36,23 +38,28 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   }, []);
 
   const login = useCallback(async (data: LoginPost) => {
-    const response = await loginUser(data);
-    localStorage.setItem("access_token", response.access_token);
-    const profile = await getCurrentUser();
-    setUser(profile);
+    await loginUser(data);
+    setUser(await getCurrentUser());
   }, []);
 
   const register = useCallback(async (data: RegisterPost) => {
-    const response = await registerUser(data);
-    localStorage.setItem("access_token", response.access_token);
-    const profile = await getCurrentUser();
-    setUser(profile);
+    await registerUser(data);
+    setUser(await getCurrentUser());
   }, []);
 
-  const logout = useCallback((reason?: string) => {
-    localStorage.removeItem("access_token");
-    setUser(null);
-    if (reason) setAuthMessage(reason);
+  const logout = useCallback(async (reason?: string) => {
+    try {
+      await logoutUser();
+    } catch (error) {
+      console.error("could not logout from server: ", error);
+    } finally {
+      setUser(null);
+      if (reason) setAuthMessage(reason);
+    }
+  }, []);
+
+  const updateUser = useCallback((patch: Partial<UserProfile>) => {
+    setUser((prev) => (prev ? { ...prev, ...patch } : prev));
   }, []);
 
   const clearAuthMessage = useCallback(() => setAuthMessage(null), []);
@@ -76,6 +83,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         logout,
         authMessage,
         clearAuthMessage,
+        updateUser,
       }}
     >
       {children}

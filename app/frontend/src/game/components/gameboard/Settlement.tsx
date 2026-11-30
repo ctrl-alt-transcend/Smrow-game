@@ -1,10 +1,17 @@
 import type { SettlementProps } from "../../types/gameboard.types";
 import { useHover } from "../../hooks/useGameBoardHover";
-import { getTileFillColor } from "../../utils/tileRendering";
+import { getFillColor } from "../../utils/tileRendering";
+import { GoblinSettlementIcon, GoblinCityIcon } from "./GameIcon";
+import {
+  VERTEX_SIZE,
+  SETTLEMENT_SIZE,
+  HOVER_EFFECT,
+  ICON_SCALE_BASE,
+} from "shared";
 
 export const Settlement: React.FC<SettlementProps> = ({
   data,
-  isSelected,
+  isSelected = false,
   isHovered,
   onHoverChange,
   onClick,
@@ -14,27 +21,63 @@ export const Settlement: React.FC<SettlementProps> = ({
     onMouseEnter,
     onMouseLeave,
   } = useHover(isHovered, onHoverChange);
-  const fillColor = getTileFillColor(
+
+  const fillColor = getFillColor(
     null,
     data.faction,
     isSelected,
     effectiveIsHovered,
   );
 
+  const isOwned = !!data.ownerId;
+
+  if (!isOwned) {
+    return (
+      <circle
+        cx={data.vertex.x}
+        cy={data.vertex.y}
+        r={effectiveIsHovered ? VERTEX_SIZE * HOVER_EFFECT : VERTEX_SIZE}
+        fill={fillColor}
+        strokeWidth={2}
+        onMouseEnter={onMouseEnter}
+        onMouseLeave={onMouseLeave}
+        onClick={(e) => {
+          e.stopPropagation();
+          onClick?.(data);
+        }}
+        style={{ cursor: "pointer" }}
+      />
+    );
+  }
+
+  const scale = SETTLEMENT_SIZE / ICON_SCALE_BASE;
+
   return (
-    <circle
-      cx={data.vertex.x}
-      cy={data.vertex.y}
-      r={effectiveIsHovered ? 12 : 10}
-      fill={fillColor}
-      strokeWidth={2}
-      onMouseEnter={onMouseEnter}
-      onMouseLeave={onMouseLeave}
-      onClick={(e) => {
-        e.stopPropagation();
-        onClick(data);
-      }}
-      style={{ cursor: "pointer" }}
-    />
+    <g
+      transform={`translate(${data.vertex.x}, ${data.vertex.y}) scale(${scale})`}
+    >
+      <g pointerEvents="none">
+        {data.isCity ? (
+          <GoblinCityIcon flagColor={fillColor ?? "#b0b0b0"} />
+        ) : (
+          <GoblinSettlementIcon flagColor={fillColor ?? "#b0b0b0"} />
+        )}
+      </g>
+
+      <circle
+        cx={0}
+        cy={0}
+        r={10 / scale}
+        fill="transparent"
+        pointerEvents="all"
+        onMouseEnter={onMouseEnter}
+        onMouseLeave={onMouseLeave}
+        onClick={(e) => {
+          e.stopPropagation();
+          onClick?.(data);
+        }}
+        style={{ cursor: "pointer" }}
+      />
+    </g>
   );
 };
