@@ -292,6 +292,7 @@ const register = (
   graph.set(id, entry);
   return entry;
 };
+
 /** @description vertexId → routes touching this vertex (2 entries per route) */
 const indexRoadsByVertex = (roads: RoadData[]): Map<string, RoadData[]> => {
   const index = new Map<string, RoadData[]>();
@@ -325,10 +326,7 @@ const indexTilesByVertex = (tiles: TileData[]): Map<string, TileData[]> => {
 const byId = <T extends { id: string }>(a: T, b: T): number =>
   a.id.localeCompare(b.id);
 
-/**
- * @description Builds the adjacency graph from the board.
- * CRITICAL ORDER: all indices must be ready BEFORE they are used.
- */
+/** @description Builds the adjacency graph from the board. */
 export const linkGameBoard = (board: GameBoard): GameBoardGraph => {
   const graph: GameBoardGraph = new Map();
 
