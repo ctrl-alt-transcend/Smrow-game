@@ -27,7 +27,7 @@ pull:
 build:
 	docker compose -f $(DOCKER_COMPOSE_FILE) build
 
-up: ssl install secrets shared
+up: env ssl install secrets shared
 	docker compose -f $(DOCKER_COMPOSE_FILE) up -d
 	$(MAKE) initdb
 
@@ -127,9 +127,20 @@ ifneq ($(ENV),dev)
 		chmod 644 $(SSL_DIR)/transcendence.crt && \
 		chmod 600 $(SSL_DIR)/transcendence.key ; \
 	else \
-    	echo "SSL already created in $(SSL_DIR)"; \
+		echo "SSL already created in $(SSL_DIR)"; \
 	fi
 endif
+
+
+env:
+	@if [ ! -s $(APP_DIR)/.env ]; then \
+		cp $(APP_DIR)/.env.example $(APP_DIR)/.env  && \
+		echo "The env.example has been copied to the .env file in $(APP_DIR)\n" && \
+		echo "Remember to copy the GOOGLE keys to the file!!!\n"; \
+	else \
+		echo "An env file already exists in $(APP_DIR)" && \
+		echo "Please verify that all your keys are included inside"; \
+	fi
 
 logs-back:
 	docker compose -f $(DOCKER_COMPOSE_FILE) logs backend -f
@@ -137,4 +148,4 @@ logs-back:
 logs-front:
 	docker compose -f $(DOCKER_COMPOSE_FILE) logs frontend -f
 
-.PHONY: all refresh build up down fclean re secrets migrate initdb install check ssl check-back check-front lint-front lint-back type-front logs-back logs-front
+.PHONY: all refresh build up down fclean re secrets migrate initdb install check ssl check-back check-front lint-front lint-back type-front logs-back logs-front env
