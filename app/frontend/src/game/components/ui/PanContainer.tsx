@@ -54,7 +54,6 @@ export function PanContainer({
     [minScale, maxScale],
   );
 
-  /* ----------------------- zoom controls -------------------------- */
   const zoomIn = useCallback(
     () => applyScale(scale * zoomStep),
     [applyScale, scale, zoomStep],
@@ -113,7 +112,6 @@ export function PanContainer({
     return () => host.removeEventListener("wheel", onWheel);
   }, [applyScale, scale, zoomStep]);
 
-  /* ------------------------- touch handling ------------------------ */
   const onTouchStart = (event: React.TouchEvent) => {
     if (event.touches.length === 2) {
       const [a, b] = [event.touches[0], event.touches[1]];
@@ -149,7 +147,7 @@ export function PanContainer({
       if (!draggingRef.current) return;
       const touch = event.touches[0];
       if (!touch) return;
-      event.preventDefault(); // stops the page from scrolling/zooming
+      event.preventDefault();
       applyPan(
         touch.clientX - pointerRef.current.x,
         touch.clientY - pointerRef.current.y,
@@ -174,7 +172,7 @@ export function PanContainer({
       w="100%"
       h="100%"
       style={{
-        position: "relative",
+        position: "fixed",
         overflow: "visible",
         cursor: dragging ? "grabbing" : "grab",
         touchAction: "none",
@@ -188,8 +186,9 @@ export function PanContainer({
           width: "100%",
           height: "100%",
           display: "flex",
-          alignItems: "center",
+          alignItems: "flex-start",
           justifyContent: "center",
+          paddingTop: 10,
           transform: `translate(${offset.x}px, ${offset.y}px) scale(${scale})`,
           transition: dragging ? "none" : "transform 0.15s ease-out",
         }}

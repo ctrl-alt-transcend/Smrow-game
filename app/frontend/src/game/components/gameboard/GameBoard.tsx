@@ -3,7 +3,6 @@ import { Road } from "./Road";
 import { Settlement } from "./Settlement";
 import { Coast } from "./Coast";
 import { WaterLayer } from "./Water";
-
 import type { GameBoardProps } from "../../types/gameboard.types";
 import { ReserveIcon } from "./GameIcon";
 

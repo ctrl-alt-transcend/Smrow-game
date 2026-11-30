@@ -21,9 +21,6 @@ import { crossroadRule } from './handleGameRules';
  */
 export type BuildingsInGame = Map<string, Player>;
 
-/* ================================================================== *
- * INDEX UTILS
- * ================================================================== */
 const indexSettlementsByVertex = (
   settlements: SettlementData[],
 ): Map<string, SettlementData> => {
@@ -46,9 +43,6 @@ const indexRoadsByVertex = (roads: RoadData[]): Map<string, RoadData[]> => {
   return map;
 };
 
-/* ================================================================== *
- * ROAD VALIDATION
- * ================================================================== */
 export const validateRoadPlacement = (
   road: RoadData,
   ownerFaction: Faction,
@@ -108,9 +102,6 @@ export const validateRoadPlacement = (
   return { valid: true };
 };
 
-/* ================================================================== *
- * SETTLEMENT VALIDATION
- * ================================================================== */
 export const validateSettlementPlacement = (
   settlement: SettlementData,
   ownerFaction: Faction,
