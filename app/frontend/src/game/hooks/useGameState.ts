@@ -5,7 +5,7 @@ import type { GameDataDto } from "shared";
 import { notifications } from "@mantine/notifications";
 
 export function useGameState(): { game: GameDataDto | null } {
-  const [game, setGame] = useState<GameDataDto | null>(null); //INFO: game is the state variable that will hold the game state, and setGame is the function that will update it.
+  const [game, setGame] = useState<GameDataDto | null>(null);
 
   let navigate = useNavigate();
 
@@ -49,11 +49,11 @@ export function useGameState(): { game: GameDataDto | null } {
 
     return () => {
       socket.off("connect", onConnect);
-      socket.off("game:state", setGame); //INFO: unsubscribe from the gameState event
+      socket.off("game:state", setGame);
       socket.off("disconnect", onDisconnect);
-      socket.disconnect(); //INFO: disconnect the socket
+      socket.disconnect();
     };
-  }, [navigate]); //INFO: [] means that the effect will only run once, when the component mounts.
+  }, [navigate]);
 
   return { game };
 }
