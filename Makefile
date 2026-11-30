@@ -131,4 +131,10 @@ ifneq ($(ENV),dev)
 	fi
 endif
 
-.PHONY: all refresh build up down fclean re secrets migrate initdb install check ssl
+logs-back:
+	docker compose -f $(DOCKER_COMPOSE_FILE) logs backend -f
+
+logs-front:
+	docker compose -f $(DOCKER_COMPOSE_FILE) logs frontend -f
+
+.PHONY: all refresh build up down fclean re secrets migrate initdb install check ssl check-back check-front lint-front lint-back type-front logs-back logs-front
