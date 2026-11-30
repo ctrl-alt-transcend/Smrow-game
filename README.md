@@ -1,8 +1,10 @@
 This project has been created as part of the 42 curriculum by emurillo, hdougoud, magillie, emonacho, timmi.
 
+[![Architecture diagram](https://gitdiagram.com/diagram-badge.svg)](https://gitdiagram.com/ctrl-alt-transcend/smrow-game?utm_source=readme&utm_medium=badge)
+
 # Description
 
-\<name of the project\> is a web based game inspired by the famous strategy board game ==_Catan_==. The project can be breaken down into 2 main part:
+ft-Catan is a web based game inspired by the famous strategy board game __Catan__. The project can be breaken down into 2 main part:
 
 - Web Portal
 - The game
@@ -28,15 +30,17 @@ Additionally to the 4 active player, other player can *spectate* the game.
 
 # Instructions
 
-This project ==require== some tools and dependecies to run:
+This project __require__ some tools and dependecies to run:
 
 ## Depedencies
 
-- Any computer running Linux
+- Any computer running Linux (Any other OS is objectivly a bad decision of yours).
 - Npm
 - Node
 - Make
-  On top of that a `.env` file is required in the `/app` directory (an exemple can be found in the root directory).
+- Docker
+
+On top of that a `.env` file is required in the `/app` directory (an exemple can be found in the root directory).
 
 ## How to compile ?
 
@@ -46,9 +50,9 @@ be sure to be located at the root directory of the project and simply run:
 make
 ```
 
-This will compile and deploy the project in _dev_ environement.
+This will compile and deploy the project in _prod_ environement.
 
-After that, the app is accessible at https://localhost:5173.
+After that, the app is accessible at https://localhost:8443.
 
 Additionally the Makefile provide more command to help you debug/understand the project so have a look.
 
@@ -68,7 +72,22 @@ The resources used for this project are various and can't be all listed here but
 - [Mantine Documentation](https://mantine.dev/getting-started/)
 - [Prisma Documentation](https://www.prisma.io/docs)
 - [Axios Documentation](https://axios.rest/pages/getting-started/first-steps)
-- ...
+- [Setting an NestJs-React api guide](https://medium.com/@aviralsrivastava57/setting-up-a-simple-api-with-nest-js-and-reactjs-a-step-by-step-guide-javascript-30b868548df6)
+- [Folder structure](https://dev.to/noruwa/folder-structure-for-modern-web-applications-4d11)
+- [Choosing a Database for you little app](https://www.geeksforgeeks.org/blogs/which-database-you-should-choose-for-web-developement/)
+- [Docker and Postgres what a love story](https://www.datacamp.com/tutorial/docker-pgadmin?utm_aid=186331393869&utm_loc=9230561-&utm_mtd=-c&utm_kw=)
+- [Setting-up prisma with NestJs ORM, a complete guide](https://www.youtube.com/watch?v=skQXoZ8chxk&t=1054s)
+- [Most common Prisma error to catch with the ExceptionFilters](https://medium.com/@nui_x/prisma-pitfalls-top-errors-pro-fixes-you-cant-ignore-852a0fe87565)
+- [Setting-up a prisma connection to a DB, the prisma7.config.ts file](https://www.prisma.io/docs/orm/v6/overview/databases/mysql)
+- [Google OAuth in NestJs, a complete set-up guide](https://www.youtube.com/watch?v=-pbT0uKRWX8)
+- [Implementing Google OAuth, with Prisma!](https://medium.com/@imrabin1998/implement-oauth-for-next-js-14-with-auth-js-and-prisma-3e2acf84b612)
+- [Google OAuth in React and NestJs](https://medium.com/@karandhanwani20/best-way-to-set-up-google-oauth-in-react-and-nest-js-24f00b959a68)
+- [Github naming good practices](https://dev.to/jps27cse/github-branching-name-best-practices-49ei)
+- [Husky, you know you love it!](https://dev.to/_d7eb1c1703182e3ce1782/git-hooks-with-husky-and-lint-staged-the-complete-setup-guide-for-2025-53ji)
+- [Workflows for github](https://medium.com/@zulfikarditya/setting-up-ci-cd-for-nestjs-applications-using-github-actions-e7b33c09dfef)
+- [Workflows to work with NestJs](https://dev.to/oxygenit/cicd-with-a-simple-nestjs-server-2l)
+- [Figma board](https://www.figma.com/board/5G1VsYSvSwp73V6qBBwx93/Idea-Board?node-id=0-1&p=f&t=7YgYXhnQtXXU19qj-0)
+- [Docker & volumes](https://hostim.dev/learn/docker/docker-compose-volumes/)
 
 ## Use of A.I.
 As a.i. keeps getting better and undenyingly useful in some cases, we allowed ourselves to use this tool for certain tasks:
@@ -96,27 +115,27 @@ As a.i. keeps getting better and undenyingly useful in some cases, we allowed ou
 # Project Management
 
 In this section we will go through the tools we used to manage our project (planning, communication, brainstorm, etc...)
-We followed a well documented and commonly used framework called ==Scrum== to manage our project. Here are some principle of this framework:
+We followed a well documented and commonly used framework called __Scrum__ to manage our project. Here are some principle of this framework:
 
-- Breaking down gigantic amount of work into small iteration called ==sprints== (step-by-step delivery).
+- Breaking down gigantic amount of work into small iteration called __sprints__ (step-by-step delivery).
 - Collaboration, continuous feedback, and improvement.
   This method allowed us to work on all kinds of different task without depending on someonelse code.
 
 ## Scrum
 
-We followed a well documented and commonly used framework called ==Scrum== to manage our project. Here are some principle of this framework:
+We followed a well documented and commonly used framework called __Scrum__ to manage our project. Here are some principle of this framework:
 
-- Breaking down gigantic amount of work into small iteration called ==sprints== (step-by-step delivery).
+- Breaking down gigantic amount of work into small iteration called __sprints__ (step-by-step delivery).
 - Collaboration, continuous feedback, and improvement.
   This method allowed us to work on all kinds of different task without depending on someonelse code.
 
-Scrum workflow define a ==loop== that we you go through at each iteration. Basically you have a big bucket of task in which you pick tasks to work on during the current sprint. At the end of each sprints (1-2 weeks) you review what has been done and repeat the process.
+Scrum workflow define a __loop__ that we you go through at each iteration. Basically you have a big bucket of task in which you pick tasks to work on during the current sprint. At the end of each sprints (1-2 weeks) you review what has been done and repeat the process.
 
 ## Github Project & Issues
 
-To help us settle up our scrum framework we used Github project. This allowed us to represent our _bucket of tasks_ represented by the ==Backlog== view. This view shows every issue created for the project sorted in priority order. This is from this view that we pick tasks for the sprint and assign a person to it.
+To help us settle up our scrum framework we used Github project. This allowed us to represent our _bucket of tasks_ represented by the __Backlog__ view. This view shows every issue created for the project sorted in priority order. This is from this view that we pick tasks for the sprint and assign a person to it.
 
-Next is the ==Weekly== view that show tasks selected for the current iteration. Task in this view are splited into 6 pannel:
+Next is the __Weekly__ view that show tasks selected for the current iteration. Task in this view are splited into 6 pannel:
 
 - Triage
 - Not Started
@@ -126,7 +145,7 @@ Next is the ==Weekly== view that show tasks selected for the current iteration. 
 - Done
   This allows us to follow each task progression.
 
-Finally the ==Roadmap== that displays a timeline showing our current issues and deadlines.
+Finally the __Roadmap__ that displays a timeline showing our current issues and deadlines.
 
 ## Figma
 
@@ -163,14 +182,13 @@ The platform allowed us to share documentation, organize our meetings and do gro
 - Axios
 - Zod
 
-We quickly all agreed that we didn't have much time thus learning one single language would be easier than having to jump from c++ to python to Ruby. So we decided to write our application in ==TypeScript==, thus leading us to choosing ==React== and ==Nest.js==.
-...
+We quickly all agreed that we didn't have much time thus learning one single language would be easier than having to jump from c++ to python to Ruby. So we decided to write our application in __TypeScript__, thus leading us to choosing __React__ and __Nest.js__. We chose PostgresSQL, because it is the most used for this type of app. Prisma help a lot with the communication between the back and the database.
 
 ---
 
 # Database Schema
 
-to write
+![alt text](schema.png)
 
 ---
 
@@ -185,11 +203,10 @@ here is the list of all the feature implemented in our application:
 - Game settings customization
 - Real-time multiplayer game
 - Friend list system
-- Profil system
+- Profile system
 - Account customization
 - Online Status
 - Playable on mobile
-- ...
 
 ---
 
@@ -198,19 +215,23 @@ here is the list of all the feature implemented in our application:
 ## Use a Frontend framework
 We chose React and Nestjs to gain time, as we only had to learn a single language to be able to implement features from front to back.
 We also considered the use of a Full-stack framework but we quickly realize that it would take away some of the fun. Putting together multiple technologies and understand how they interact and work together is maybe harder but it allowed use to understand better how application are made.
+
 ## Real time feature using Socket
 Doing a web-based game has been the idea since the beginning. This lead us to look on how to implement real time features such as a chat quit naturally.
+
 ## User Interaction
 To create competitive mind and friendship in a game it is important for users to be able to interact between each other. They can do this through a Friend system and a General Chat system. Once connected player are connected using WebSockets to a general room where they can send and receive message to everyone connected.
+
 ## ORM
 An ORM allows for efficient and simple communication with the Database. We use Prisma ORM, a tool that will allow as to communicate with Postgres without having to manually design SQL scripts, it will manage the schema via the prisma schema so our DB can read the schema to build the tables.
 Prisma uses it's own auto-generated client with full Typescrips types,allowing to validate the querys in real time.
 
-
 ## Support for additional web browser
 Don't need to justify this one much.... we wanted our game to be played across different setups.
+
 ## Standard user management
 To be able to track user progression and statistic and for user to access these we needed an authentication system. Thus allowing us to create Profile, personal account etc...
+
 ## Remote authentication
 In a goal to make our game as accessible as possible we added Remote authentication through Google. We love their work and what they do to improve our everyday life so this is sort of an homage to Google.com.
 
@@ -227,16 +248,18 @@ Implementing Developpement Cards, trading between players, and custom mechanics 
 You can't play Catan alone. From this statement we had to implement multiplayer and allow people across the globe to play with their friends.
 This is one of the modules that just needed to be implemented for the project.
 We decided to implement this through WebSocket. Each game lives on the server on are saved in the Data base only when the game is over.
+
 ## Game customization
 We wanted player to be able to modify game settings. This allows for less redundant games and can lead to unexpected game ending !
 Once the main game was set this was pretty easy to implement.
 
 ## Gamification system
 To encourage player to play, we implemented a gamification system with Trophies that player can display on their profile page. Player can earn trophies by simply playing the game and interacting with each other.
+
 ## Spectator mode
 Waiting for you friend to finish their game ? well with the spectator mode feature you can spectate you friends while they are getting rekt by a 12 years old Korean child from SKT T1 Catan team.
 
-| Modules                                                                         | Justification                                                                                                                                                                                                                                                                                 | Pts    |           |
+| Modules                                                                         | Description                                                                                                                                                                                                                                                                                 | Pts    |           |
 | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | --------- |
 | Use a frontend framework                                                        | (React, Vue, Angular, Svelte, etc.)                                                                                                                                                                                                                                                           | 1 pt   |           |
 | Use a backend framewor                                                          | (Express, Fastify, NestJS, Django, etc.)                                                                                                                                                                                                                                                      | 1 pt   |           |
@@ -246,7 +269,7 @@ Waiting for you friend to finish their game ? well with the spectator mode featu
 | Support for additional browsers.                                                | ◦ Full compatibility with at least 2 additional browsers (Firefox, Safari, Edge,<br>etc.).<br>◦ Test and fix all features in each browser.<br>◦ Document any browser-specific limitations.<br>◦ Consistent UI/UX across all supported browsers.                                               | 1 pt   |           |
 | Standard user management and authentication.                                    | ◦ Users can update their profile information.<br>◦ Users can upload an avatar (with a default avatar if none provided).<br>◦ Users can add other users as friends and see their online status.<br>◦ Users have a profile page displaying their information                                    | 2 pts  |           |
 | Game statistics and match history.                                              | ◦ Track user game statistics (wins, losses, ranking, level, etc.).<br>◦ Display match history (1v1 games, dates, results, opponents).<br>◦ Show achievements and progression.<br>◦ Leaderboard integration.                                                                                   | 1 pt   |           |
-| mplement remote authentication with OAuth 2.0.                                  | (Google, GitHub, 42,<br>etc.).                                                                                                                                                                                                                                                                | 1 pt   |           |
+| Implement remote authentication with OAuth 2.0.                                  | (Google, GitHub, 42,<br>etc.).                                                                                                                                                                                                                                                                | 1 pt   |           |
 | Implement a complete web-based game where users can play against each<br>other. | ◦ The game can be real-time multiplayer (e.g., Pong, Chess, Tic-Tac-Toe, Card<br>games, etc.).<br>◦ Players must be able to play live matches.<br>◦ The game must have clear rules and win/loss conditions.<br>◦ The game can be 2D or 3D.                                                    | 2 pts  |           |
 | Remote players.                                                                 | ◦ Handle network latency and disconnections gracefully.<br>◦ Provide a smooth user experience for remote gameplay.<br>◦ Implement reconnection logic.                                                                                                                                         | 2 pts  |           |
 | Multiplayer game.                                                               | ◦ Support for three or more players simultaneously.<br>◦ Fair gameplay mechanics for all participants.<br>◦ Proper synchronization across all clients.                                                                                                                                        | 2 pts  |           |

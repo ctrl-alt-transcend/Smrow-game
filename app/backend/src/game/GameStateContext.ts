@@ -7,7 +7,7 @@ import {
   ROBBER_ROLL,
   GUIDE_LOG,
   LAND_RESOURCE,
-  YOU_DIDNT_ROLLED,
+  YOU_ALREADY_ROLLED,
   SETTLEMENT,
   ROAD,
   PERSONNAL_LOG_LIMIT,
@@ -401,8 +401,6 @@ class GameStateContext {
     this.data.players.forEach((player) => {
       if (currentusername && player.username !== currentusername) {
         this.setPersonalLog(player, message, type);
-      } else {
-        this.setPersonalLog(player, message, type);
       }
     });
   }
@@ -558,7 +556,7 @@ class GameStateContext {
       );
     } else {
       roll.val = null;
-      this.setPersonalLog(p, `${YOU_DIDNT_ROLLED}`, NotifColor.RED);
+      this.setPersonalLog(p, `${YOU_ALREADY_ROLLED}`, NotifColor.RED);
     }
     return roll;
   }
@@ -796,7 +794,7 @@ class StartPhase extends State {
     const p = this.state.getPlayerByUsername(username);
     if (!p) return;
     p.currentRoll = this.state.rollDice(p);
-    if (this.state.hasRolledBothDices(p) && p.currentRoll !== null) {
+    if (this.state.hasRolledBothDices(p) && p.currentRoll.val !== null) {
       this.state.setPersonalLog(
         p,
         `You ${funnyRollLog(p.firstDice + p.secondDice)}`,

@@ -45,8 +45,8 @@ export function DiceRoller({
   currentRoll: DiceRoll;
   isMyTurn: boolean;
   disabled?: boolean;
-  firstDice?: number;
-  secondDice?: number;
+  firstDice: number;
+  secondDice: number;
   title: string;
 }) {
   const [busy, setBusy] = useState(false);
@@ -60,7 +60,7 @@ export function DiceRoller({
   const { ref: containerRef, width } = useElementWidth<HTMLDivElement>();
 
   const diceSize = Math.round(Math.max(48, Math.min(96, (width - 64) / 2)));
-  const locked = !isMyTurn || disabled;
+  const locked = !isMyTurn || disabled || (firstDice !== 0 && secondDice !== 0);
   const total = firstDice && secondDice ? firstDice + secondDice : 0;
   if (total) disabled = true;
 

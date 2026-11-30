@@ -4,7 +4,6 @@ import {
   AppShell,
   Box,
   Burger,
-  Center,
   Group,
   Stack,
   Tooltip,
@@ -57,14 +56,13 @@ function GameShell({ game }: { game: GameDataDto }) {
 
   return (
     <AppShell
-      header={{ height: 120 }}
+      header={{ height: 130 }}
       navbar={{
-        width: isDesktop ? 300 : 200,
-        breakpoint: "xs",
+        width: isDesktop ? 300 : 220,
+        breakpoint: 220,
         collapsed: { desktop: !navbarOpened, mobile: !navbarOpened },
       }}
-      padding={0}
-      style={{ height: "100dvh", overflow: "visible" }}
+      style={{ height: "100%" }}
     >
       <EndGameModal
         gameOver={game.gameTerminated}
@@ -171,10 +169,10 @@ function GameShell({ game }: { game: GameDataDto }) {
       </AppShell.Navbar>
       <AppShell.Main
         style={{
-          display: "flex",
+          display: "flex-start",
           flexDirection: "column",
           minHeight: 0,
-          overflow: "visible",
+          overflow: isDesktop ? "visible" : "hidden",
         }}
       >
         <WaitingPlayersModal
@@ -183,15 +181,21 @@ function GameShell({ game }: { game: GameDataDto }) {
           players={game.players}
           game={game}
         />
-        <Center flex={1} w="100%" h="100%" mih={0} p={20}>
-          <Box style={{ position: "relative", width: "100%", height: "100%" }}>
-            <Center h="100%" w="100%">
-              <PanContainer maxPan={400}>
-                <GameBoard {...GameBoardProps} />
-              </PanContainer>
-            </Center>
-          </Box>
-        </Center>
+        <Box
+          style={{
+            flex: 1,
+            minHeight: 0,
+            minWidth: 0,
+            width: "100%",
+            display: "flex",
+            justifyContent: "center",
+            padding: isDesktop ? 4 : 8,
+          }}
+        >
+          <PanContainer maxPan={400}>
+            <GameBoard {...GameBoardProps} />
+          </PanContainer>
+        </Box>
       </AppShell.Main>
       <OptionsModal game={game} opened={optionsOpened} onClose={closeOptions} />
       <Notifications limit={2} />

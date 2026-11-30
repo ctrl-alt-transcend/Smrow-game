@@ -23,12 +23,12 @@ import {
   LoginResponseDto,
   RegisterDto,
   RegisterResponseDto,
-  UpdateProfileDto,
   UserProfileDto,
 } from './dto/auth.dto';
 import { GoogleAuthGuard } from '../guards/google-auth/google-auth.guard';
 import type { Response } from 'express';
 import { setAuthCookie, clearAuthCookie } from './auth.cookies';
+import { type UpdateProfile } from 'shared';
 
 @Controller('auth')
 export class AuthController {
@@ -67,12 +67,33 @@ export class AuthController {
 
   @Patch('me')
   @UseGuards(JwtAuthGuard)
-  @ZodSerializerDto(UserProfileDto)
   async updateMe(
     @Req() req: { user: UserPublic },
-    @Body() body: UpdateProfileDto,
+    @Body() body: UpdateProfile,
+    @Res({ passthrough: true }) res: Response,
   ) {
-    return this.AuthService.updateProfile(req.user.id, body);
+    this.logger.debug(`req update received: ${req.user.username}`);
+
+    const updatedProfile = await this.AuthService.updateProfile(
+      req.user.id,
+      body,
+    );
+
+    this.logger.debug(`updated username: ${updatedProfile.username}`);
+
+    const token = await this.AuthService.createJWTToken(updatedProfile);
+
+    setAuthCookie(res, token);
+
+    return {
+      message: `User updated correctly`,
+      user: {
+        id: updatedProfile.id,
+        email: updatedProfile.email,
+        username: updatedProfile.username,
+        name: updatedProfile.name,
+      },
+    };
   }
 
   /**

@@ -28,10 +28,10 @@ const GAME_DISCONNECT_TIMEOUT = 90000;
 export class GameService {
   private readonly logger = new Logger(GameService.name);
   private gameInstances: Map<string, GameStateContext> = new Map();
-  private playersMap = new Map<string, string>(); //INFO: link playerId with a gameId
+  private playersMap = new Map<string, string>();
   private playerTimeouts = new Map<string, NodeJS.Timeout>();
   private notifier: PlayerNotifier = () => {};
-  private userIds = new Map<string, string>(); //INFO: link in game playerId (username) with the user ID
+  private userIds = new Map<string, string>();
   private recordedGames = new Set<string>();
 
   constructor(

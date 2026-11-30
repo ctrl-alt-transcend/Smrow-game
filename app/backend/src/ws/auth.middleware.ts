@@ -5,18 +5,13 @@ import type { JwtPayload } from 'shared';
 import { JwtService } from '@nestjs/jwt';
 import { Logger } from '@nestjs/common';
 import type { SocketClient } from './socket.types';
+import { ACCESS_COOKIE } from '../auth/auth.cookies';
 
 export function authMiddleware(jwtService: JwtService, logger: Logger) {
   return (client: SocketClient, next: (err?: Error) => void) => {
     try {
-      const authToken = client.handshake.auth.token as string;
       const cookies = parseCookie(client.handshake.headers.cookie ?? '');
-      const cookieToken = cookies.access_token;
-      const token =
-        cookieToken ||
-        (typeof authToken === 'string' && authToken.length > 0
-          ? authToken
-          : cookieToken);
+      const token = cookies?.[ACCESS_COOKIE];
       if (!token) {
         throw new Error('JWT must be provided');
       }

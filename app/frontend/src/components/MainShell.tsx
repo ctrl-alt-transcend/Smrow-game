@@ -8,7 +8,6 @@ import {
   Group,
   Image,
   Text,
-  Title,
   Stack,
 } from "@mantine/core";
 
@@ -56,13 +55,7 @@ export default function MainShell() {
             position: "absolute",
             inset: 0,
           }}
-        >
-          <Group h="100%" px="md" justify="center">
-            <Title c={"Cream"} fz={{ base: "h3", md: "h1" }}>
-              This is Da Game
-            </Title>
-          </Group>
-        </BackgroundImage>
+        ></BackgroundImage>
       </AppShell.Header>
 
       <AppShell.Main>

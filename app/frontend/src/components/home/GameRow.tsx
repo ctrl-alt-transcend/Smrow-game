@@ -23,14 +23,6 @@ export default function GameRow({ game }: GameRowProps) {
     openSpectate();
   }
 
-  function handleAction(gameStarted: boolean, gameId: string) {
-    if (!gameStarted) {
-      joinLobby(gameId);
-    } else {
-      return null; //TODO: add spectate functionality
-    }
-  }
-
   return (
     <>
       <Table.Tr>
@@ -48,7 +40,7 @@ export default function GameRow({ game }: GameRowProps) {
             </Button>
           ) : (
             <Button
-              onClick={() => handleAction(gameStart, game.gameId)}
+              onClick={() => joinLobby(game.gameId)}
               disabled={isFull}
               variant={variant}
               miw={100}
