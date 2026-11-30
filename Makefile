@@ -29,6 +29,7 @@ build:
 
 up: ssl install secrets shared
 	docker compose -f $(DOCKER_COMPOSE_FILE) up -d
+	$(MAKE) initdb
 
 watch:
 	@if [ "$(ENV)" = "dev" ]; then \
@@ -113,7 +114,6 @@ studio:
 	DB_USER=the_boss \
 	DB_PASSWORD_FILE=../secrets/db_password.txt \
 	npx prisma studio
-
 
 ssl:
 ifneq ($(ENV),dev)
