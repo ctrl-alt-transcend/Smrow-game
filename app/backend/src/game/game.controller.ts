@@ -10,12 +10,14 @@ import {
   GameList,
 } from 'shared';
 import { ZodValidationPipe } from 'nestjs-zod';
+import { GameGateway } from './game.gateway';
 
 @Controller('game')
 export class GameController {
   constructor(
     private readonly gameService: GameService,
     private readonly userService: UserService,
+    private readonly gameGateway: GameGateway,
   ) {}
 
   @Get('/')
@@ -45,7 +47,6 @@ export class GameController {
     return this.gameService.createGame(playerProfile, body);
   }
 
-  // /join inchangé — sauf si tu veux le même traitement :
   @Post('/join')
   @UseGuards(JwtAuthGuard)
   async joingame(
@@ -66,5 +67,6 @@ export class GameController {
       { id: req.user.id, username: req.user.username },
       game.getGameId(),
     );
+    this.gameGateway.server.in(`user:${req.user.id}`).disconnectSockets();
   }
 }
