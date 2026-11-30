@@ -28,7 +28,7 @@ export function ProfilePictureUpload({ user }: { user: UserProfile }) {
     setLoading(true);
     setError(null);
     try {
-      await uploadAvatar(user.id, file);
+      await uploadAvatar(file);
       setFile(null);
       notifications.show({ message: "Profile picture updated !" });
     } catch (e) {
