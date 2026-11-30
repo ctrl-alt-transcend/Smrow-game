@@ -57,14 +57,14 @@ function GameShell({ game }: { game: GameDataDto }) {
 
   return (
     <AppShell
-      header={{ height: 120 }}
+      header={{ height: 130 }}
       navbar={{
         width: isDesktop ? 300 : 200,
         breakpoint: "xs",
         collapsed: { desktop: !navbarOpened, mobile: !navbarOpened },
       }}
       padding={0}
-      style={{ height: "100dvh", overflow: "visible" }}
+      style={{ height: "100dvh" }}
     >
       <EndGameModal
         gameOver={game.gameTerminated}
@@ -174,7 +174,7 @@ function GameShell({ game }: { game: GameDataDto }) {
           display: "flex",
           flexDirection: "column",
           minHeight: 0,
-          overflow: "visible",
+          overflow: isDesktop ? "visible" : "hidden",
         }}
       >
         <WaitingPlayersModal

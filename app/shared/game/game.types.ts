@@ -184,7 +184,7 @@ export type NotifColor = (typeof NotifColor)[keyof typeof NotifColor];
 
 export const PERSONNAL_LOG_LIMIT = 3;
 export const ROLLED_A = 'rolled a';
-export const YOU_DIDNT_ROLLED = "You couldn't roll the dice";
+export const YOU_ALREADY_ROLLED = "You already rolled the dices";
 
 export const Action = {
   DICE: 'roll the dices',
@@ -397,10 +397,10 @@ export const SettlementDataSchema = BuildDataSchema.extend({
 export type SettlementData = z.infer<typeof SettlementDataSchema>;
 
 export interface CoastData {
-  id: string;                       // "coast:<edgeId>"
-  tile: { q: number; r: number };   // tile land that bears the coast
-  edge: Edge;                       // the outer edge p1→p2
-  normal: Vertex;                   // unit vector pointing toward the sea
+  id: string;
+  tile: { q: number; r: number };
+  edge: Edge;
+  normal: Vertex;
   port: PortData | null;
 }
 export type PortType = ResourceType | 'generic';
@@ -512,7 +512,6 @@ export type GameData = GameDataBase & {
 /***********************************
  * Player Data
  **********************************/
-//INFO: data we need to colect from the database when a client join a game
 export type PlayerProfile = {
   id: string;
   username: string;
@@ -610,7 +609,7 @@ export const DEFAULT_PRESET: SettingsData = {
   reserveOfferRate: 3,
   settlementPoints: SETTLEMENT_POINT_DFLT,
   cityPoints: 2,
-  pointsToWin: 15,
+  pointsToWin: 12,
   roadPoints: 1,
   robberThreshold: 20,
   resourcesMultiplier: MULTIPLIER_DFLT,
