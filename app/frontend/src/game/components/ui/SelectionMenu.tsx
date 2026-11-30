@@ -49,25 +49,6 @@ function useElementWidth<T extends HTMLElement>() {
   return { ref, width };
 }
 
-/* ================================================================== *
- * TradeOfferPanel : reusable trade panel
- *  - Same 4-row structure for ALL trade modes (requirement: fields
- *    always at the same place):
- *      row 1 → offer resource  (+ offer amount if free-rate trade)
- *      row 2 → target resource + target amount
- *      row 3 → rate hint
- *      row 4 → send button
- *  - ratio = null            → free trade (players): offer + target fully
- *                              editable by the player.
- *  - ratio = N (bank trade)  → the offer AMOUNT is auto-derived from the
- *                              target amount (target × N).
- *  - offerLockedResource (specialized port) → the offer Select is
- *    pre-filled with the specialized resource and DISABLED (dropdown
- *    blocked), but keeps the exact same slot/size as the other modes'
- *    Select, so switching between trade modes never shifts the layout.
- *  - TARGET side is always freely choosable (resource + amount).
- *  - `isMyTurn = false` → every field is disabled (view-only).
- * ================================================================== */
 interface TradeOfferPanelProps {
   ratio: number | null;
   offerLockedResource?: ResourceType;
