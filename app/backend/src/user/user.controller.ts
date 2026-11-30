@@ -23,26 +23,6 @@ import type { UserProfile, UserPublic } from 'shared';
 export class UserController {
   constructor(readonly userService: UserService) {}
 
-  @Get()
-  findAll() {
-    return this.userService.findAll();
-  }
-
-  //  @Get('username/:username')
-  //  findbyUsername(@Param('username') username: string) {
-  //    return this.userService.findbyUsername(username);
-  //  }
-
-  //  @Get('id/:id')
-  //  findById(@Param('id') id: string) {
-  //    return this.userService.findById(id);
-  //  }
-
-  //  @Get('email/:email')
-  //  findByMail(@Param('email') email: string) {
-  //    return this.userService.findByMail(email);
-  //  }
-
   @Patch('update')
   @UseGuards(JwtAuthGuard)
   async update(
@@ -64,10 +44,11 @@ export class UserController {
     };
   }
 
-  @Patch('update/:id/picture')
+  @Patch('update/picture')
+  @UseGuards(JwtAuthGuard)
   @UseInterceptors(FileInterceptor('file'))
   async uploadPicture(
-    @Param('id') id: string,
+    @Req() req: { user: UserPublic },
     @UploadedFile(
       new ParseFilePipe({
         validators: [
@@ -78,38 +59,9 @@ export class UserController {
     )
     file: Express.Multer.File,
   ) {
-    const updatedUser = await this.userService.updatePicture(id, file);
+    const updatedUser = await this.userService.updatePicture(req.user.id, file);
     return { message: 'Picture updated', user: updatedUser };
   }
-
-  //  @Delete('deluser/:username')
-  //  async removeUser(@Param('username') username: string) {
-  //    await this.userService.removeUser(username);
-
-  //    return {
-  //      status: 204,
-  //      message: `User: '${username}' has been correctly deleted.`,
-  //    };
-  //  }
-
-  //  // we could save the user using the findbyUsername and then execute the remove(id) istead. this needs to have an exception filter to avoid errors
-  //  @Delete('deluserid/:username')
-  //  async removeUserid(@Param('username') username: string) {
-  //    const user = await this.userService.findbyUsername(username);
-
-  //    if (user) {
-  //      await this.userService.remove(user.id);
-  //    }
-  //    return {
-  //      status: 200,
-  //      message: `User: '${username}' has been correctly deleted.`,
-  //    };
-  //  }
-
-  //  @Delete('id/:id')
-  //  async remove(@Param('id') id: string) {
-  //    return this.userService.remove(id);
-  //  }
 
   @Get('friendlist')
   @UseGuards(JwtAuthGuard)
