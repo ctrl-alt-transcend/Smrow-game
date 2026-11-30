@@ -4,11 +4,10 @@ import { HexTile } from "../../game/components/gameboard/HexTile";
 import { Road } from "../../game/components/gameboard/Road";
 import { Settlement } from "../../game/components/gameboard/Settlement";
 import { useSpectateGameBoard } from "./useSpectateGameBoard";
-import { Box, Center, Group, Stack } from "@mantine/core";
+import { Box, Group, Stack } from "@mantine/core";
 import GameMasterLogs from "../../game/components/ui/GameMasterLog";
 import { ResourcesPanel } from "../../game/components/ui/ResourcesPanel";
 import { PlayerPanel } from "../../game/components/ui/PlayerPanel";
-import PanContainer from "../../game/components/ui/PanContainer";
 import { RulesSettingsAccordion } from "../../game/utils/game.utils";
 export default function SpectateGameBoard({ gameId }: { gameId: string }) {
   const { game } = useSpectateGameBoard(gameId);
@@ -26,50 +25,40 @@ export default function SpectateGameBoard({ gameId }: { gameId: string }) {
       <Stack gap={"xs"} justify="center" h="100%" w="100%">
         <PlayerPanel players={game.players} />
         <GameMasterLogs log={game.masterLog} />
-        <div
+        <Box
           style={{
+            flex: 1,
+            minHeight: 0,
+            minWidth: 0,
             width: "100%",
-            maxWidth: svgBounds.svgWidth,
-            margin: "0 auto",
+            display: "flex",
+            justifyContent: "center",
           }}
         >
-          <Center>
-            <Box
-              style={{
-                position: "relative",
-                width: "100%",
-                height: "100%",
-                overflow: "hidden",
-              }}
-            >
-              <PanContainer maxPan={400}>
-                <svg
-                  width={svgBounds.svgWidth}
-                  height={svgBounds.svgHeight}
-                  viewBox={`${svgBounds.offsetX} ${svgBounds.offsetY} ${svgBounds.svgWidth} ${svgBounds.svgHeight}`}
-                >
-                  <WaterLayer data={coasts} />
-                  {coasts.map((coast) => (
-                    <Coast key={coast.id} data={coast} />
-                  ))}
-                  {layout.map((tile) => (
-                    <HexTile key={`tile-${tile.q}-${tile.r}`} data={tile} />
-                  ))}
-                  {roads.map((road) => (
-                    <Road key={`road-${road.id}`} data={road} />
-                  ))}
-                  {settlements.map((settlement) => (
-                    <Settlement
-                      key={`settlement-${settlement.id}`}
-                      data={settlement}
-                    />
-                  ))}
-                </svg>
-              </PanContainer>
-            </Box>
-            <ResourcesPanel currentPlayer={game.currentPlayer} />
-          </Center>
-        </div>
+          <svg
+            width={svgBounds.svgWidth}
+            height={svgBounds.svgHeight}
+            viewBox={`${svgBounds.offsetX} ${svgBounds.offsetY} ${svgBounds.svgWidth} ${svgBounds.svgHeight}`}
+          >
+            <WaterLayer data={coasts} />
+            {coasts.map((coast) => (
+              <Coast key={coast.id} data={coast} />
+            ))}
+            {layout.map((tile) => (
+              <HexTile key={`tile-${tile.q}-${tile.r}`} data={tile} />
+            ))}
+            {roads.map((road) => (
+              <Road key={`road-${road.id}`} data={road} />
+            ))}
+            {settlements.map((settlement) => (
+              <Settlement
+                key={`settlement-${settlement.id}`}
+                data={settlement}
+              />
+            ))}
+          </svg>
+          <ResourcesPanel currentPlayer={game.currentPlayer} />
+        </Box>
         <RulesSettingsAccordion game={game} />
       </Stack>
     </Group>

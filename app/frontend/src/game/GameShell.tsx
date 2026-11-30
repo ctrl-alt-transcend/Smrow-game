@@ -171,7 +171,6 @@ function GameShell({ game }: { game: GameDataDto }) {
         style={{
           display: "flex-start",
           flexDirection: "column",
-          //alignItems: "center",
           minHeight: 0,
           overflow: isDesktop ? "visible" : "hidden",
         }}
