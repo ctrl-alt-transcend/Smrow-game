@@ -72,6 +72,22 @@ The resources used for this project are various and can't be all listed here but
 - [Mantine Documentation](https://mantine.dev/getting-started/)
 - [Prisma Documentation](https://www.prisma.io/docs)
 - [Axios Documentation](https://axios.rest/pages/getting-started/first-steps)
+- [Setting an NestJs-React api guide](https://medium.com/@aviralsrivastava57/setting-up-a-simple-api-with-nest-js-and-reactjs-a-step-by-step-guide-javascript-30b868548df6)
+- [Folder structure](https://dev.to/noruwa/folder-structure-for-modern-web-applications-4d11)
+- [Choosing a Database for you little app](https://www.geeksforgeeks.org/blogs/which-database-you-should-choose-for-web-developement/)
+- [Docker and Postgres what a love story](https://www.datacamp.com/tutorial/docker-pgadmin?utm_aid=186331393869&utm_loc=9230561-&utm_mtd=-c&utm_kw=)
+- [Setting-up prisma with NestJs ORM, a complete guide](https://www.youtube.com/watch?v=skQXoZ8chxk&t=1054s)
+- [Most common Prisma error to catch with the ExceptionFilters](https://medium.com/@nui_x/prisma-pitfalls-top-errors-pro-fixes-you-cant-ignore-852a0fe87565)
+- [Setting-up a prisma connection to a DB, the prisma7.config.ts file](https://www.prisma.io/docs/orm/v6/overview/databases/mysql)
+- [Google OAuth in NestJs, a complete set-up guide](https://www.youtube.com/watch?v=-pbT0uKRWX8)
+- [Implementing Google OAuth, with Prisma!](https://medium.com/@imrabin1998/implement-oauth-for-next-js-14-with-auth-js-and-prisma-3e2acf84b612)
+- [Google OAuth in React and NestJs](https://medium.com/@karandhanwani20/best-way-to-set-up-google-oauth-in-react-and-nest-js-24f00b959a68)
+- [Github naming good practices](https://dev.to/jps27cse/github-branching-name-best-practices-49ei)
+- [Husky, you know you love it!](https://dev.to/_d7eb1c1703182e3ce1782/git-hooks-with-husky-and-lint-staged-the-complete-setup-guide-for-2025-53ji)
+- [Workflows for github](https://medium.com/@zulfikarditya/setting-up-ci-cd-for-nestjs-applications-using-github-actions-e7b33c09dfef)
+- [Workflows to work with NestJs](https://dev.to/oxygenit/cicd-with-a-simple-nestjs-server-2l)
+- [Figma board](https://www.figma.com/board/5G1VsYSvSwp73V6qBBwx93/Idea-Board?node-id=0-1&p=f&t=7YgYXhnQtXXU19qj-0)
+- [Docker & volumes](https://hostim.dev/learn/docker/docker-compose-volumes/)
 
 ## Use of A.I.
 As a.i. keeps getting better and undenyingly useful in some cases, we allowed ourselves to use this tool for certain tasks:
