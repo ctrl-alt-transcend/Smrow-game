@@ -1,7 +1,8 @@
-import { useState } from "react";
-import { Avatar, Group, Table, Text } from "@mantine/core";
+import { useMemo, useState } from "react";
+import { Anchor, Avatar, Group, Table, Text } from "@mantine/core";
 import type { LeaderboardEntry } from "shared";
 import ShowMoreButton, { VISIBLE_ROWS } from "./ShowMoreButton";
+import { Link } from "react-router";
 
 type LeaderboardProps = {
   entries: LeaderboardEntry[];
@@ -13,7 +14,18 @@ export default function Leaderboard({
   currentUserId,
 }: LeaderboardProps) {
   const [expanded, setExpanded] = useState(false);
-  const visible = expanded ? entries : entries.slice(0, VISIBLE_ROWS);
+
+  const sortedEntries = useMemo(() => {
+    return [...entries].sort((a, b) => {
+      if (b.wins !== a.wins) return b.wins - a.wins;
+      if (b.winRate !== a.winRate) return b.winRate - a.winRate;
+      return a.username.localeCompare(b.username);
+    });
+  }, [entries]);
+
+  const visible = expanded
+    ? sortedEntries
+    : sortedEntries.slice(0, VISIBLE_ROWS);
 
   return (
     <>
@@ -28,23 +40,33 @@ export default function Leaderboard({
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>
-            {visible.map((entry) => {
+            {visible.map((entry, index) => {
               const isMe = entry.userId === currentUserId;
+              const position = index + 1;
               return (
                 <Table.Tr
                   key={entry.userId}
                   bg={isMe ? "var(--mantine-primary-color-light)" : undefined}
                 >
-                  <Table.Td fw={700}>{entry.rank}</Table.Td>
+                  <Table.Td fw={700}>{position}</Table.Td>
                   <Table.Td>
-                    <Group gap="xs" wrap="nowrap">
-                      <Avatar src={entry.avatarURL} size="sm" radius="xl">
-                        {entry.username.slice(0, 2).toUpperCase()}
-                      </Avatar>
-                      <Text size="sm" fw={isMe ? 700 : undefined}>
-                        {entry.username}
-                      </Text>
-                    </Group>
+                    <Anchor
+                      component={Link}
+                      to={`/profile/${encodeURIComponent(entry.username)}`}
+                      underline="hover"
+                      fz="lg"
+                      fw={500}
+                      display="block"
+                    >
+                      <Group gap="xs" wrap="nowrap">
+                        <Avatar src={entry.avatarURL} size="sm" radius="xl">
+                          {entry.username.slice(0, 2).toUpperCase()}
+                        </Avatar>
+                        <Text size="sm" fw={isMe ? 700 : undefined}>
+                          {entry.username}
+                        </Text>
+                      </Group>
+                    </Anchor>
                   </Table.Td>
                   <Table.Td>{entry.wins}</Table.Td>
                   <Table.Td>{entry.winRate}%</Table.Td>

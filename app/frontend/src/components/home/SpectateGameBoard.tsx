@@ -4,10 +4,11 @@ import { HexTile } from "../../game/components/gameboard/HexTile";
 import { Road } from "../../game/components/gameboard/Road";
 import { Settlement } from "../../game/components/gameboard/Settlement";
 import { useSpectateGameBoard } from "./useSpectateGameBoard";
-import { Group, Stack } from "@mantine/core";
+import { Box, Group, Stack } from "@mantine/core";
 import GameMasterLogs from "../../game/components/ui/GameMasterLog";
 import { ResourcesPanel } from "../../game/components/ui/ResourcesPanel";
 import { PlayerPanel } from "../../game/components/ui/PlayerPanel";
+import { RulesSettingsAccordion } from "../../game/utils/game.utils";
 export default function SpectateGameBoard({ gameId }: { gameId: string }) {
   const { game } = useSpectateGameBoard(gameId);
   if (!game) return <div>Loading game...</div>;
@@ -21,14 +22,17 @@ export default function SpectateGameBoard({ gameId }: { gameId: string }) {
     );
   return (
     <Group justify="center">
-      <Stack gap={"md"} justify="center" h="100%">
+      <Stack gap={"xs"} justify="center" h="100%" w="100%">
         <PlayerPanel players={game.players} />
         <GameMasterLogs log={game.masterLog} />
-        <div
+        <Box
           style={{
+            flex: 1,
+            minHeight: 0,
+            minWidth: 0,
             width: "100%",
-            maxWidth: svgBounds.svgWidth,
-            margin: "0 auto",
+            display: "flex",
+            justifyContent: "center",
           }}
         >
           <svg
@@ -53,8 +57,9 @@ export default function SpectateGameBoard({ gameId }: { gameId: string }) {
               />
             ))}
           </svg>
-        </div>
-        <ResourcesPanel currentPlayer={game.currentPlayer} />
+          <ResourcesPanel currentPlayer={game.currentPlayer} />
+        </Box>
+        <RulesSettingsAccordion game={game} />
       </Stack>
     </Group>
   );

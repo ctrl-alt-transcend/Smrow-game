@@ -13,6 +13,7 @@ BACKEND_DIR=./app/backend
 SHARED_DIR=./app/shared
 DIST_DIR=./app/shared/dist
 APP_DIR=./app
+SSL_DIR=./app/ssl
 
 all: up
 
@@ -26,8 +27,9 @@ pull:
 build:
 	docker compose -f $(DOCKER_COMPOSE_FILE) build
 
-up: install secrets shared
+up: env ssl install secrets shared
 	docker compose -f $(DOCKER_COMPOSE_FILE) up -d
+	$(MAKE) initdb
 
 watch:
 	@if [ "$(ENV)" = "dev" ]; then \
@@ -113,5 +115,37 @@ studio:
 	DB_PASSWORD_FILE=../secrets/db_password.txt \
 	npx prisma studio
 
-.PHONY: all refresh build up down fclean re secrets migrate initdb install check
+ssl:
+ifneq ($(ENV),dev)
+	@if [ ! -s $(SSL_DIR)/transcendence.crt ] || [ ! -s $(SSL_DIR)/transcendence.key ]; then \
+		mkdir -p $(SSL_DIR)  && \
+		openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
+			-keyout $(SSL_DIR)/transcendence.key \
+			-out $(SSL_DIR)/transcendence.crt \
+			-subj "/C=CH/ST=Vaud/L=Lausanne/O=42Lausanne/CN=192.168.122.1" \
+			-addext "subjectAltName=IP:192.168.122.1,IP:127.0.0.1,DNS:localhost" && \
+		chmod 644 $(SSL_DIR)/transcendence.crt && \
+		chmod 600 $(SSL_DIR)/transcendence.key ; \
+	else \
+		echo "SSL already created in $(SSL_DIR)"; \
+	fi
+endif
 
+
+env:
+	@if [ ! -s $(APP_DIR)/.env ]; then \
+		cp $(APP_DIR)/.env.example $(APP_DIR)/.env  && \
+		echo "The env.example has been copied to the .env file in $(APP_DIR)\n" && \
+		echo "Remember to copy the GOOGLE keys to the file!!!\n"; \
+	else \
+		echo "An env file already exists in $(APP_DIR)" && \
+		echo "Please verify that all your keys are included inside"; \
+	fi
+
+logs-back:
+	docker compose -f $(DOCKER_COMPOSE_FILE) logs backend -f
+
+logs-front:
+	docker compose -f $(DOCKER_COMPOSE_FILE) logs frontend -f
+
+.PHONY: all refresh build up down fclean re secrets migrate initdb install check ssl check-back check-front lint-front lint-back type-front logs-back logs-front env

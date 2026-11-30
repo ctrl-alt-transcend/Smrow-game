@@ -23,14 +23,6 @@ export default function GameRow({ game }: GameRowProps) {
     openSpectate();
   }
 
-  function handleAction(gameStarted: boolean, gameId: string) {
-    if (!gameStarted) {
-      joinLobby(gameId);
-    } else {
-      return null; //TODO: add spectate functionality
-    }
-  }
-
   return (
     <>
       <Table.Tr>
@@ -48,7 +40,7 @@ export default function GameRow({ game }: GameRowProps) {
             </Button>
           ) : (
             <Button
-              onClick={() => handleAction(gameStart, game.gameId)}
+              onClick={() => joinLobby(game.gameId)}
               disabled={isFull}
               variant={variant}
               miw={100}
@@ -61,10 +53,18 @@ export default function GameRow({ game }: GameRowProps) {
 
       <Modal
         opened={spectateOpened}
+        c="black"
         onClose={closeSpectate}
         title={`Spectating game #${game.gameId.substring(0, 5)}`}
         size="xl"
         fullScreen={isMobile}
+
+        styles={{
+          title: {
+            color: "var(--mantine-color-black-1)",
+            fontWeight: 700,
+          },
+        }}
       >
         <SpectateGameBoard gameId={game.gameId} />
       </Modal>

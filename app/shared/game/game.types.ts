@@ -184,7 +184,7 @@ export type NotifColor = (typeof NotifColor)[keyof typeof NotifColor];
 
 export const PERSONNAL_LOG_LIMIT = 3;
 export const ROLLED_A = 'rolled a';
-export const YOU_DIDNT_ROLLED = "You couldn't roll the dice";
+export const YOU_ALREADY_ROLLED = "You already rolled the dices";
 
 export const Action = {
   DICE: 'roll the dices',
@@ -220,7 +220,7 @@ export const START_PHASE_INFO =
 export const PLACEMENT_PHASE_INFO =
 "Each player places one settlement and one adjacent road to set up " +
 "their first positions. They then collect their starting resources " +
-"from the three tiles touching their settlement."
+"from the tiles touching their settlement."
 
 export const RESOURCE_PHASE_INFO =
 "On their turn, a player rolls the dice. If the total matches a " +
@@ -230,26 +230,59 @@ export const RESOURCE_PHASE_INFO =
 
 export const TRADE_BUILD_INFO =
 "During this phase the player gets a limited amount of trade and build " +
-"actions to trade with the reserve (unlimited stock, no bankruptcy), " +
-"generic or specialized ports, and to build roads, place new settlements, " +
-"or upgrade existing settlements into cities to earn victory points.\n"
+"actions to trade with the reserve, generic or specialized ports, " +
+"and to build roads, place new settlements or upgrade existing " +
+"ones into cities to earn victory points.\n" +
+"• Reserve: allow trading for any resource against any other resource " +
+"but at a high trade rate.\n" +
+"• Generic Ports: allow trading for any resource against any other resource " +
+"at a slightly lower trade rate than the « Reserve ».\n" +
+"• Specialized Ports: allow trading for a specific resource against any other resource " +
+"with a low trade rate.\n"
 
 export const END_GAME_PHASE = "End of the game";
 export const END_GAME_INFO =
 `After the « ${Phase.PLACEMENT} », the game alternates between the ` +
 `« ${Phase.RESOURCES} » and « ${Phase.TRADE_BUILD} » until a player ` +
-"reaches the amount of victory points to win."
+"reaches the amount of victory points to win by building enough roads, settlements or cities."
 
 export const SPECIAL_RULES = "Special Rules";
 export const SPECIAL_RULES_INFO =
 "• Robber Rule: when a 7 is rolled, every player loses half of their " +
-"total resources if that total is greater than 7. The robber then " +
+"total resources if that total is greater than the « robber threshold ». The robber then " +
 "moves randomly to another tile, blocking the resources the tiles " +
-"would normally produce\n" +
+"would normally produce when the corresponding tile value is rolled.\n" +
 "• Crossroad Rule: build the 3 roads surrounding one of your " +
 "settlements to earn a victory point.\n"
 
 export const CURRENT_GAME_SETTINGS = "Current Game Settings"
+
+export const ALL_RULES: { title: string; body: string }[] = [
+	{
+		title: `${Phase.START}`,
+		body: `${START_PHASE_INFO}`,
+	},
+	{
+		title: `${Phase.PLACEMENT}`,
+		body: `${PLACEMENT_PHASE_INFO}`,
+	},
+	{
+		title: `${Phase.RESOURCES}`,
+		body: `${RESOURCE_PHASE_INFO}`,
+	},
+	{
+		title: `${Phase.TRADE_BUILD}`,
+		body: `${TRADE_BUILD_INFO}`,
+	},
+	{
+		title: `${END_GAME_PHASE}`,
+		body: `${END_GAME_INFO}`,
+	},
+	{
+		title: `${SPECIAL_RULES}`,
+		body: `${SPECIAL_RULES_INFO}`,
+	},
+];
 
 /***********************************
  * Gameboard Elements
@@ -305,22 +338,22 @@ export const LAND_COLORS: Record<LandType, string> = {
 };
 
 export const Faction = {
-  POURPRES_CHYBRES: "Pourpres Chybres",
-  BOURSES_BLEUES: "Bourses Bleues",
-  ROSES_FIACS: "Roses Fiacs",
-  UREE_JAUNE: "Uree Jaune",
-  DEFAULT: "Kikouneurs (default)",
+  GRODD: "Grodd",
+  NILBOG: "Nilbog",
+  CORMYR: "Cormyr",
+  ACHERON: "Acheron",
+  DEFAULT: "Kikoon",
   UNOCCUPIED: "unoccupied ...",
 } as const;
 export type Faction = (typeof Faction)[keyof typeof Faction];
 export const FactionSchema = z.enum(Faction);
 
 export const FACTION_COLORS: Record<Faction, string> = {
-  [Faction.POURPRES_CHYBRES]: '#cf69f8',
-  [Faction.BOURSES_BLEUES]: '#58b6d3',
-  [Faction.ROSES_FIACS]: '#f0a1a1',
-  [Faction.UREE_JAUNE]: '#f6e823',
-  [Faction.DEFAULT]: '#19af89',
+  [Faction.GRODD]: '#117cff',
+  [Faction.NILBOG]: '#ff7f1d',
+  [Faction.CORMYR]: '#02ff24',
+  [Faction.ACHERON]: '#ce2eff',
+  [Faction.DEFAULT]: '#00fff2',
   [Faction.UNOCCUPIED]: '#e4e4e4'
 };
 
@@ -364,10 +397,10 @@ export const SettlementDataSchema = BuildDataSchema.extend({
 export type SettlementData = z.infer<typeof SettlementDataSchema>;
 
 export interface CoastData {
-  id: string;                       // "coast:<edgeId>"
-  tile: { q: number; r: number };   // tile land that bears the coast
-  edge: Edge;                       // the outer edge p1→p2
-  normal: Vertex;                   // unit vector pointing toward the sea
+  id: string;
+  tile: { q: number; r: number };
+  edge: Edge;
+  normal: Vertex;
   port: PortData | null;
 }
 export type PortType = ResourceType | 'generic';
@@ -479,7 +512,6 @@ export type GameData = GameDataBase & {
 /***********************************
  * Player Data
  **********************************/
-//INFO: data we need to colect from the database when a client join a game
 export type PlayerProfile = {
   id: string;
   username: string;
@@ -569,27 +601,27 @@ export type BuildPayload = z.infer<typeof BuildPayloadSchema>;
  **********************************/
 export const DEFAULT_PRESET: SettingsData = {
   gameboardLayout: GameboardLayout.CLASSIC_LAYOUT,
-  turnDurationSeconds: 45,
+  turnDurationSeconds: 60,
   tradeLimit: 10,
   buildLimit: 10,
   specialPortOfferRate: 1,
-  genericPortOfferRate: GENERIC_PORT_OFFER_RATE_DFLT,
-  reserveOfferRate: RESERVE_OFFER_RATE_DFLT,
+  genericPortOfferRate: 2,
+  reserveOfferRate: 3,
   settlementPoints: SETTLEMENT_POINT_DFLT,
   cityPoints: 2,
-  pointsToWin: 15,
+  pointsToWin: 12,
   roadPoints: 1,
-  robberThreshold: 50,
+  robberThreshold: 20,
   resourcesMultiplier: MULTIPLIER_DFLT,
-  woodBonus: 10,
-  sheepBonus: 10,
-  brickBonus: 10,
-  oreBonus: 10,
-  wheatBonus: 10,
+  woodBonus: 3,
+  sheepBonus: 3,
+  brickBonus: 3,
+  oreBonus: 3,
+  wheatBonus: 3,
 };
 
 export const MAXXING_PRESET: SettingsData = {
-  gameboardLayout: GameboardLayout.CLASSIC_LAYOUT,
+  gameboardLayout: GameboardLayout.SMROW_LAYOUT,
   turnDurationSeconds: 30,
   tradeLimit: MAX_LIMIT,
   buildLimit: MAX_LIMIT,

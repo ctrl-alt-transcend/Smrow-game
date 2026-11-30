@@ -4,9 +4,7 @@ import {
   AppShell,
   Box,
   Burger,
-  Center,
   Group,
-  ScrollArea,
   Stack,
   Tooltip,
 } from "@mantine/core";
@@ -51,21 +49,20 @@ function GameShell({ game }: { game: GameDataDto }) {
 
   let isMyTurn = game.currentPlayer.username === game.whosTurn;
   if (game.currentPhase === Phase.START) isMyTurn = true;
-  const masterLog = isMyTurn ? game.currentPlayer.guideLog : game.masterLog;
 
+  const masterLog = isMyTurn ? game.currentPlayer.guideLog : game.masterLog;
   const navEnabled = isMyTurn && !waitingForPlayers;
   const isDesktop = useMediaQuery("(min-width: 36em)");
 
   return (
     <AppShell
-      header={{ height: 120 }}
+      header={{ height: 130 }}
       navbar={{
-        width: isDesktop ? 300 : 200,
-        breakpoint: "xs",
+        width: isDesktop ? 300 : 220,
+        breakpoint: 220,
         collapsed: { desktop: !navbarOpened, mobile: !navbarOpened },
       }}
-      padding={0}
-      style={{ height: "100dvh", overflow: "visible" }}
+      style={{ height: "100%" }}
     >
       <EndGameModal
         gameOver={game.gameTerminated}
@@ -112,7 +109,7 @@ function GameShell({ game }: { game: GameDataDto }) {
         </Group>
       </AppShell.Header>
       <AppShell.Navbar p="md">
-        <AppShell.Section grow component={ScrollArea}>
+        <Box style={{ overflowY: "auto" }}>
           <Stack
             gap="sm"
             style={
@@ -168,33 +165,38 @@ function GameShell({ game }: { game: GameDataDto }) {
               </Accordion.Item>
             </Accordion>
           </Stack>
-        </AppShell.Section>
+        </Box>
       </AppShell.Navbar>
       <AppShell.Main
         style={{
-          display: "flex",
+          display: "flex-start",
           flexDirection: "column",
           minHeight: 0,
-          overflow: "visible",
+          overflow: isDesktop ? "visible" : "hidden",
         }}
       >
         <WaitingPlayersModal
           gameId={game.gameId}
           waitingForPlayers={waitingForPlayers}
           players={game.players}
-          settings={game.settings}
+          game={game}
         />
-        <Center flex={1} w="100%" h="100%" mih={0} p={20}>
-          <Box style={{ position: "relative", width: "100%", height: "100%" }}>
-            <Center h="100%" w="100%">
-              <PanContainer maxPan={400}>
-                <GameBoard {...GameBoardProps} />
-              </PanContainer>
-            </Center>
-          </Box>
-        </Center>
+        <Box
+          style={{
+            flex: 1,
+            minHeight: 0,
+            minWidth: 0,
+            width: "100%",
+            display: "flex",
+            justifyContent: "center",
+            padding: isDesktop ? 4 : 8,
+          }}
+        >
+          <PanContainer maxPan={400}>
+            <GameBoard {...GameBoardProps} />
+          </PanContainer>
+        </Box>
       </AppShell.Main>
-
       <OptionsModal game={game} opened={optionsOpened} onClose={closeOptions} />
       <Notifications limit={2} />
     </AppShell>

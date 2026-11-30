@@ -8,7 +8,6 @@ import {
   Table,
   Text,
   Paper,
-  ScrollArea,
   Anchor,
 } from "@mantine/core";
 import { socialSocket as socket } from "../../sockets/socialSocket.tsx";
@@ -42,8 +41,8 @@ export function FriendList() {
   };
 
   const rows = friends.map((item) => (
-    <Table.Tr key={item.id} w="100%" mah={0}>
-      <Table.Td>
+    <Table.Tr key={item.id}>
+      <Table.Td style={{ overflow: "hidden" }}>
         <Anchor
           component={Link}
           to={`/profile/${encodeURIComponent(item.username)}`}
@@ -68,8 +67,8 @@ export function FriendList() {
           </Group>
         </Anchor>
       </Table.Td>
-      <Table.Td w={1} style={{ whiteSpace: "nowrap" }}>
-        <Group gap="xs" justify="flex-end" wrap="nowrap">
+      <Table.Td style={{ whiteSpace: "nowrap" }}>
+        <Group gap="xs" justify="center" wrap="nowrap">
           <Box
             w={8}
             h={8}
@@ -108,14 +107,14 @@ export function FriendList() {
           {actionSuccess}
         </Text>
       )}
-      <ScrollArea.Autosize mah={400} type="auto" offsetScrollbars="y">
+      <Box h={480} style={{ overflowY: "auto" }}>
         <Table
           verticalSpacing="md"
           style={{ tableLayout: "fixed", width: "100%" }}
         >
           <Table.Tbody>{rows}</Table.Tbody>
         </Table>
-      </ScrollArea.Autosize>
+      </Box>
     </Paper>
   );
 }

@@ -16,7 +16,7 @@ export default function CardImage() {
         <Divider color="black" />
       </Card.Section>
       <Card.Section>
-        <Image src="/assets/catan.webp" alt="Game preview" />
+        <Image src="/assets/game_sample.webp" alt="Game preview" />
       </Card.Section>
 
       <Text c="dimmed" mt="md">

@@ -6,7 +6,9 @@ import {
 } from "shared";
 import type { AxiosResponse } from "axios";
 import type { UploadImage, UserProfile, UpdateProfile } from "shared";
-
+import { gameSocket } from "../sockets/gameSocket";
+import { socialSocket } from "../sockets/socialSocket";
+import { spectateSocket } from "../sockets/spectateSocket";
 export const getCurrentUser = async (): Promise<UserProfile> => {
   try {
     const res: AxiosResponse = await http.get<UserProfile>("/auth/me");
@@ -24,15 +26,24 @@ export function getUserToken(): string {
 }
 
 export async function updateProfile(
-  identifier: string,
   data: UpdateProfile,
 ): Promise<UpdateProfile> {
   try {
     const payload: UpdateProfile = UpdateProfileSchema.parse(data);
-    const res = await http.patch(
-      `/user/update/${encodeURIComponent(identifier)}`,
-      payload,
-    );
+    const res = await http.patch(`/auth/me`, payload);
+
+    if (gameSocket.connected) {
+      gameSocket.disconnect().connect();
+    }
+
+    if (socialSocket.connected) {
+      socialSocket.disconnect().connect();
+    }
+
+    if (spectateSocket.connected) {
+      spectateSocket.disconnect().connect();
+    }
+
     return UpdateProfileSchema.parse(res.data.user);
   } catch (error: any) {
     const apiMessage = error?.response?.data?.message;
@@ -45,18 +56,12 @@ export async function updateProfile(
   }
 }
 
-export async function uploadAvatar(
-  identifier: string,
-  data: UploadImage,
-): Promise<AxiosResponse> {
+export async function uploadAvatar(data: UploadImage): Promise<AxiosResponse> {
   try {
     const payload: UploadImage = UploadImageSchema.parse(data);
     const formData = new FormData();
     formData.append("file", payload);
-    const res = await http.patch(
-      `/user/update/${encodeURIComponent(identifier)}/picture`,
-      formData,
-    );
+    const res = await http.patch(`/user/update/picture`, formData);
     return res;
   } catch (e: any) {
     const apiMessage = e?.response?.data?.message;
