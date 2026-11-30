@@ -56,18 +56,12 @@ export async function updateProfile(
   }
 }
 
-export async function uploadAvatar(
-  identifier: string,
-  data: UploadImage,
-): Promise<AxiosResponse> {
+export async function uploadAvatar(data: UploadImage): Promise<AxiosResponse> {
   try {
     const payload: UploadImage = UploadImageSchema.parse(data);
     const formData = new FormData();
     formData.append("file", payload);
-    const res = await http.patch(
-      `/user/update/${encodeURIComponent(identifier)}/picture`,
-      formData,
-    );
+    const res = await http.patch(`/user/update/picture`, formData);
     return res;
   } catch (e: any) {
     const apiMessage = e?.response?.data?.message;
