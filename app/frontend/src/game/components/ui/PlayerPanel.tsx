@@ -65,7 +65,7 @@ export function PlayerPanel({ players }: { players: PlayerPublicDto[] }) {
         <PlayerCard
           key={player.username}
           name={player.username}
-          level={1}
+          level={player.level}
           score={player.victoryPoints}
           avatarURL={player.avatarURL}
           faction={player.faction}
